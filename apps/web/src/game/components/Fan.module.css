@@ -1,0 +1,66 @@
+/*
+ * A fan of cards. Fan.tsx computes each card's position on a shared arc: --x / --y (offset of
+ * the card's bottom-centre, in card widths) and --r (rotation). All cards start at the fan's
+ * bottom-centre and are moved into place with individual transform properties (translate and
+ * rotate), which don't fight Motion's inline transform on the card inside.
+ */
+.fan {
+  --card: var(--fan-card-w, var(--card-w-md));
+  position: relative;
+  width: calc(var(--card) * var(--fan-w));
+  height: calc(var(--card) * var(--fan-h));
+  margin-inline: auto;
+}
+
+.slot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--card) * var(--fan-max-y));
+  margin-left: calc(var(--card) * -0.5);
+  transform-origin: 50% 100%;
+  translate: calc(var(--card) * var(--x)) calc(var(--card) * var(--y));
+  rotate: var(--r);
+  transition:
+    rotate var(--duration-medium) var(--ease-out),
+    translate var(--duration-medium) var(--ease-out),
+    scale var(--duration-medium) var(--ease-out);
+}
+
+/*
+ * Your hand: the bottom of the cards sits below the screen edge (names and art stay visible);
+ * hovering (or keyboard focus, but not a click's focus) straightens the card and raises it at a
+ * larger size (growing from its bottom edge), just far enough to be fully visible. The container sets --fan-hover-y: how far up a card's
+ * bottom must move from the fan's resting line to reach the screen edge.
+ */
+/* A card picked for a choice rises out of the hand. */
+.lift .slot:has([aria-pressed='true']) {
+  translate: calc(var(--card) * var(--x)) calc(var(--card) * (var(--y) - 0.2));
+}
+
+.lift .slot:hover,
+.lift .slot:has(:focus-visible) {
+  z-index: 10;
+  rotate: 0deg;
+  scale: 1.25;
+  translate: calc(var(--card) * var(--x))
+    calc(var(--fan-hover-y, var(--card) * -0.62) + var(--card) * var(--fan-max-y));
+}
+
+/* The slot does the lifting; cancel the card's own small hover nudge so the bottom stays flush. */
+.lift .slot:hover > * > *,
+.lift .slot:has(:focus-visible) > * > * {
+  transform: none;
+}
+
+/*
+ * The opponent's hand, seen from across the table: the same fan turned around, pivoting at
+ * their edge of the table with the cards pointing toward you (so known cards read upside
+ * down; hovering one shows it upright in the inspector).
+ */
+.away {
+  rotate: 180deg;
+}
+
+.away .slot:hover {
+  z-index: 10;
+}

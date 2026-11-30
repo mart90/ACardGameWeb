@@ -1,0 +1,283 @@
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-radius: var(--radius-ui);
+  background:
+    radial-gradient(ellipse at 50% 50%, rgb(255 255 255 / 0.03), transparent 70%),
+    var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.inCombat {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgb(224 102 63 / 0.08), transparent 70%),
+    var(--color-surface-sunken);
+}
+
+/* Header: whose turn it is, plus the log and menu buttons */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.85em;
+}
+
+.turnInfo {
+  color: var(--color-text-muted);
+}
+
+.turnInfo strong {
+  color: var(--color-text);
+}
+
+.combatBadge {
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--stat-power) 40%, var(--color-surface));
+  color: #ffe2d6;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+/* The content scrolls if needed; the header (and its menu popover) never does. */
+.combatGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Outside combat */
+
+.idle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+  text-align: center;
+}
+
+.idleTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-text);
+}
+
+.idleHint {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--color-text-muted);
+}
+
+.played {
+  margin-top: var(--space-4);
+}
+
+/* Combat */
+
+.lanes {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-6);
+  min-height: 0;
+}
+
+.noAttackers {
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.lane {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-ui);
+  background: rgb(255 255 255 / 0.025);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+.side {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 20px;
+}
+
+.lane .side:first-child {
+  align-self: end;
+}
+
+.lane .side:last-child {
+  align-self: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.outcome {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.blocked {
+  background: color-mix(in oklab, var(--stat-defense) 30%, var(--color-surface));
+  color: #d8e6ff;
+}
+
+.damage {
+  background: color-mix(in oklab, var(--stat-power) 35%, var(--color-surface));
+  color: #ffe2d6;
+}
+
+.none {
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}
+
+.previewing {
+  outline: 2px dashed var(--color-targetable);
+  outline-offset: 2px;
+}
+
+/* Global supports: theirs at the top, yours at the bottom, beside the lanes. */
+.supportColumn {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  max-width: calc(2 * var(--card-w-xs) + var(--space-2));
+}
+
+.supportsEmpty {
+  min-height: 1px;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: var(--card-w-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 1px 6px;
+  border: 1px solid color-mix(in oklab, var(--type-support) 60%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--type-support) 25%, var(--color-surface));
+  font-size: var(--text-xs);
+  cursor: help;
+}
+
+.chipTarget {
+  border-color: var(--color-targetable);
+  box-shadow: 0 0 0 1px var(--color-targetable);
+  cursor: pointer;
+}
+
+.flag {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-accent) 30%, var(--color-surface));
+  font-size: var(--text-xs);
+}
+
+.chipSelected {
+  border-color: var(--color-selected);
+  box-shadow: 0 0 0 1px var(--color-selected);
+}
+
+/* A decision answered on the board: its prompt takes the place of the turn info. */
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-3);
+  min-width: 0;
+  padding: 3px 4px 3px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
+  box-shadow: 0 0 18px color-mix(in oklab, var(--color-accent) 25%, transparent);
+  font-size: 1.15em;
+}
+
+.promptText {
+  font-weight: 600;
+}
+
+.promptCount {
+  padding-right: 10px;
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+
+.promptOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.promptOption {
+  padding: 3px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.promptOption:hover {
+  background: color-mix(in oklab, var(--color-accent) 30%, var(--color-surface-raised));
+}
+
+.promptOption[aria-pressed='true'] {
+  background: linear-gradient(var(--color-accent-strong), var(--color-accent));
+  color: #1d1505;
+}

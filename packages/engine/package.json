@@ -1,0 +1,10 @@
+{
+  "name": "@acg/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic rules engine. No UI, no I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

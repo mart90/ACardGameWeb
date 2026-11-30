@@ -1,0 +1,13 @@
+{
+  "name": "@acg/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Presentation layer: card names, rules text, flavor, keyword glossary, art references. Swappable for the retheme.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@acg/engine": "*"
+  }
+}

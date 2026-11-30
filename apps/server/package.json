@@ -1,0 +1,27 @@
+{
+  "name": "@acg/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Authoritative game server: rooms, seats and the WebSocket protocol. Runs the same engine as the client.",
+  "exports": {
+    "./protocol": "./src/protocol.ts",
+    "./room": "./src/room.ts",
+    "./server": "./src/server.ts",
+    "./session": "./src/session.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@acg/content": "*",
+    "@acg/engine": "*",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.15"
+  }
+}

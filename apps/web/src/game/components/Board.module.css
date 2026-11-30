@@ -1,0 +1,341 @@
+/*
+ * Game screen. All card sizes derive from one unit, --u (1% of the screen height on a 16:9
+ * screen, smaller on narrower ones), so the board scales from 1080p to 1440p and beyond.
+ *
+ *   xs  piles and leaders                           10u
+ *   sm  battlefield and your shop                   14.5u
+ *   opp the opponent's hand                         12.5u
+ *   md  your hand                                   16.5u
+ *   lg  the hover inspector                         30u
+ *   their shop: as tall as the opponent's area allows
+ *
+ * Rows: opponent area (top edge) · battlefield + shop · your area (bottom edge). The two
+ * player areas mirror each other: both hands run off the screen edge.
+ */
+
+.board {
+  --u: min(1dvh, 0.5625vw);
+  --card-w-xs: calc(10 * var(--u));
+  --card-w-sm: calc(14.5 * var(--u));
+  --card-w-opp: calc(12.5 * var(--u));
+  --card-w-md: calc(16.5 * var(--u));
+  --card-w-lg: calc(30 * var(--u));
+  --opp-h: calc(16.5 * var(--u));
+  display: grid;
+  grid-template-rows: var(--opp-h) minmax(0, 1fr) auto;
+  gap: calc(0.8 * var(--u));
+  height: 100dvh;
+  padding: 0 calc(1.2 * var(--u));
+  /* clip, not hidden: both hands extend past the screen edges and must never scroll into view. */
+  overflow: clip;
+  font-size: clamp(13px, calc(1.45 * var(--u)), 20px);
+}
+
+.pileLinks button {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.pileLinks button:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+/* Player areas: [identity + piles] [fanned hand, centred] [leader, shop or actions] */
+
+.opponent,
+.playerArea {
+  /* Equal side columns keep the hands centred on screen; the hand gets everything between. */
+  --side-w: calc(44 * var(--u));
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w);
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.2 * var(--u));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-ui);
+  background: var(--color-surface);
+}
+
+.opponent {
+  --pad: calc(0.6 * var(--u));
+  height: var(--opp-h);
+  padding-block: 0 var(--pad);
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.playerArea {
+  align-items: end;
+  padding-bottom: calc(0.8 * var(--u));
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  min-width: 0;
+}
+
+.sideEnd {
+  justify-content: flex-end;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.4 * var(--u));
+}
+
+.name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+
+/* Piles: deck and discard, the same size for both players */
+
+.piles {
+  display: flex;
+  gap: calc(0.8 * var(--u));
+}
+
+.pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pile:disabled {
+  cursor: default;
+}
+
+.pileLabel {
+  color: var(--color-text-faint);
+  font-size: 0.75em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.emptyPile {
+  display: grid;
+  place-items: center;
+  width: var(--card-w-xs);
+  aspect-ratio: 63 / 88;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: calc(var(--card-w-xs) * 0.05);
+  color: var(--color-text-faint);
+}
+
+.pileLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Hands */
+
+.hand {
+  --fan-card-w: var(--card-w-md);
+  /*
+   * The hand rises out of the bottom edge of the screen: the lower part of each card (rules
+   * text, stats) sits below it. --sink is how far the fan reaches past this area's bottom.
+   */
+  --sink: calc(var(--card-w-md) * 0.5);
+  margin-bottom: calc(var(--sink) * -1);
+  padding-top: calc(1 * var(--u));
+  /*
+   * A hovered card lifts just far enough that its bottom meets the screen edge: undo the sink,
+   * minus this area's bottom padding (the area itself ends at the screen edge).
+   */
+  --fan-hover-y: calc(0.8 * var(--u) - var(--sink));
+}
+
+/*
+ * The opponent's hand runs off the top edge, mirroring yours at the bottom: the part above the
+ * screen is the cards' far ends; their names (upside down) face you.
+ */
+.oppHand {
+  --fan-card-w: var(--card-w-opp);
+  --card-w-sm: var(--card-w-opp);
+  align-self: start;
+  margin-top: calc(var(--card-w-opp) * -0.62);
+}
+
+.oppCount {
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+.emptyHand {
+  align-self: center;
+  color: var(--color-text-faint);
+}
+
+/* Opponent's shop */
+
+/* Their shop uses the full height of their area: card width follows from that height. */
+.oppShop {
+  --card-w-xs: calc((var(--opp-h) - var(--pad, 0px) - 1px) * 63 / 88);
+  display: flex;
+  align-items: stretch;
+  gap: calc(0.5 * var(--u));
+  align-self: stretch;
+}
+
+.oppShopLabel {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  text-align: center;
+  color: var(--color-text-faint);
+  font-size: 0.75em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.oppShopCards {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(0.4 * var(--u));
+}
+
+/* Middle row */
+
+.middle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(0.8 * var(--u));
+  min-height: 0;
+}
+
+/* Main button and status */
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+}
+
+.mainButton {
+  min-width: calc(17 * var(--u));
+  padding: calc(1 * var(--u)) calc(2.4 * var(--u));
+  border: 1px solid var(--color-accent-strong);
+  border-radius: 999px;
+  background: linear-gradient(var(--color-accent-strong), var(--color-accent));
+  box-shadow:
+    0 0 0 3px rgb(0 0 0 / 0.35),
+    0 6px 20px color-mix(in oklab, var(--color-accent) 35%, transparent);
+  color: #1d1505;
+  font-family: var(--font-display);
+  font-size: 1.35em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mainButton:disabled {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.mainHint {
+  max-width: calc(22 * var(--u));
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.life,
+.currency {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.3em;
+}
+
+.large {
+  font-size: 1.8em;
+}
+
+.lifeIcon {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--color-life);
+  fill: color-mix(in oklab, var(--color-life) 35%, transparent);
+}
+
+.currencyIcon {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--stat-cost);
+}
+
+.float {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  translate: -50% 0;
+  font-size: 1.4em;
+  font-weight: 800;
+  pointer-events: none;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.8);
+}
+
+.floatLoss {
+  color: var(--stat-debuffed);
+}
+
+.floatGain {
+  color: var(--stat-buffed);
+}
+
+/* Online: waiting for the server, or a lost connection */
+
+.connecting {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  height: 100dvh;
+  color: var(--color-text-muted);
+}
+
+.connection {
+  position: fixed;
+  top: calc(var(--opp-h) + 1.4 * var(--u));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  padding: 6px 16px;
+  border: 1px solid var(--stat-debuffed);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--stat-debuffed) 20%, var(--color-surface));
+  font-weight: 600;
+}

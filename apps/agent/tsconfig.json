@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsc-out",
+    "rootDir": ".",
+    "types": ["node"],
+    // Node runs src/mcp.ts directly, which only works for type annotations it can strip.
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src", "test"],
+  "references": [
+    { "path": "../../packages/engine" },
+    { "path": "../../packages/content" },
+    { "path": "../server" }
+  ]
+}

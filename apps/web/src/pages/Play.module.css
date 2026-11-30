@@ -1,0 +1,127 @@
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(480px, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.card h1 {
+  font-size: var(--text-xl);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.field input {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-ui);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.toggle input {
+  margin-top: 4px;
+  accent-color: var(--color-accent);
+}
+
+.toggle small {
+  display: block;
+  color: var(--color-text-faint);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.primary,
+.secondary {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-ui);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--color-accent-strong);
+  background: linear-gradient(var(--color-accent-strong), var(--color-accent));
+  color: #1d1505;
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+/* Online setup */
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.inviteLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.inviteRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.inviteRow input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-ui);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--stat-debuffed);
+}

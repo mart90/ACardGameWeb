@@ -1,0 +1,21 @@
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.currency .icon {
+  color: var(--stat-cost);
+}
+
+.life .icon {
+  color: var(--color-life);
+  fill: color-mix(in oklab, var(--color-life) 35%, transparent);
+}
