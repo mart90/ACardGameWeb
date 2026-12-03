@@ -13,14 +13,14 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'flying',
     term: 'Flying',
-    text: 'Can only be blocked by flying or ranged creatures.',
+    text: 'Can only be blocked by flying or ranged units.',
     matches: ['flying'],
   },
-  { id: 'ranged', term: 'Ranged', text: 'Can block flying creatures.', matches: ['ranged'] },
+  { id: 'ranged', term: 'Ranged', text: 'Can block flying units.', matches: ['ranged'] },
   {
     id: 'trample',
     term: 'Trample',
-    text: "When blocked, still deals its power minus the blockers' total defense.",
+    text: "When blocked, still deals its power minus the blockers' total health.",
     matches: ['trample'],
   },
   {
@@ -39,13 +39,13 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'legendary',
     term: 'Legendary',
-    text: 'A creature subtype. Some cards affect legendary creatures.',
+    text: 'A unit subtype. Some cards affect legendary units.',
     matches: ['legendary'],
   },
   {
     id: 'attached',
     term: 'Attach',
-    text: 'Played onto a creature during combat. Leaves play when that creature does.',
+    text: 'Played onto a unit during combat. Leaves play when that unit does.',
     matches: ['attach'],
   },
   {
@@ -63,7 +63,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'blocked',
     term: 'Blocked',
-    text: "An attacker is blocked if its power is less than the blockers' total defense, or its defense is at most their total power.",
+    text: "An attacker is blocked if its power is less than the blockers' total health, or its health is at most their total power.",
     matches: ['blocked'],
   },
 ];
@@ -74,7 +74,7 @@ export const TYPE_NAMES: Record<CardType, string> = {
   currency: 'Currency',
   action: 'Action',
   leader: 'Leader',
-  creature: 'Creature',
+  creature: 'Unit',
   support: 'Support',
 };
 
@@ -93,7 +93,7 @@ export const SUPPORT_KIND_NAMES: Record<SupportKind, string> = {
   attached: 'Attached',
 };
 
-/** "Creature — Legendary Cavalry", "Support — Attached", "Action". */
+/** "Unit — Legendary Cavalry", "Support — Attached", "Action". */
 export function typeLine(def: CardDef): string {
   const parts: string[] = [];
   if (def.type === 'support' && def.supportKind) parts.push(SUPPORT_KIND_NAMES[def.supportKind]);

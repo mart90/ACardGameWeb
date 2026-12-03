@@ -1,3 +1,4 @@
+import { getAbility } from './abilities/registry';
 import { defenseOf, hasKeyword, laneOutcome } from './combat-rules';
 import { combatCardState, dealDamage } from './effects';
 import type { BattlefieldExit, RemovalReason } from './events';
@@ -68,14 +69,37 @@ export function placeOnBattlefield(
   }
 }
 
-/** Puts a token creature onto the battlefield as an attacking creature (Copy). */
-export function addAttackingToken(ctx: Ctx, p: PlayerId, token: InstanceId): void {
+/**
+ * Imitate enters play as a copy of a unit (`defId`): attacking, or blocking `blocks` for the
+ * defender. It becomes that unit until it leaves the battlefield, and the unit's "when you play
+ * this" effect runs. It comes from wherever the played support went (played or discard).
+ */
+export function enterAsCopy(
+  ctx: Ctx,
+  p: PlayerId,
+  iid: InstanceId,
+  defId: string,
+  of: InstanceId,
+  blocks?: InstanceId,
+): void {
   const combat = combatOf(ctx);
-  player(ctx.s, p).battlefield.push(token);
-  instance(ctx.s, token).enteredAt = ctx.s.seq++;
-  combat.attackers.push(token);
-  combat.blockers[token] = [];
-  emit(ctx, { type: 'creatureAttacking', player: p, iid: token });
+  const ps = player(ctx.s, p);
+  const card = instance(ctx.s, iid);
+  removeFrom(ps.played.includes(iid) ? ps.played : ps.discard, iid);
+  card.printedId ??= card.defId;
+  card.defId = defId;
+  ps.battlefield.push(iid);
+  card.enteredAt = ctx.s.seq++;
+  emit(ctx, { type: 'enteredAsCopy', player: p, iid, defId, of });
+  if (blocks === undefined) {
+    combat.attackers.push(iid);
+    combat.blockers[iid] = [];
+    emit(ctx, { type: 'creatureAttacking', player: p, iid });
+  } else {
+    combat.blockers[blocks]!.push(iid);
+    emit(ctx, { type: 'blockDeclared', player: p, blocker: iid, attacker: blocks });
+  }
+  getAbility(defId)?.onPlay?.(ctx, iid, p);
 }
 
 export function passPriority(ctx: Ctx, p: PlayerId): void {
@@ -132,6 +156,11 @@ export function removeFromBattlefield(
   const owner = card.owner!;
   removeFrom(player(ctx.s, owner).battlefield, iid);
   card.enteredAt = undefined;
+  // A copy (Imitate) is its own card again once it leaves.
+  if (card.printedId !== undefined) {
+    card.defId = card.printedId;
+    delete card.printedId;
+  }
 
   // Tokens stop existing when they leave the battlefield.
   const dest: BattlefieldExit = card.token ? 'gone' : to;
@@ -187,13 +216,17 @@ export function resolveLanes(ctx: Ctx): void {
   fire(ctx, 'onCombatEnd');
 }
 
-/** The attacker's battlefield cards go to "played this turn"; the defender's to their discard. */
+/**
+ * The attacker's battlefield cards go to "played this turn"; the defender's to their discard.
+ * Creatures marked to return (Vigilance) go to their owner's hand instead.
+ */
 export function cleanupCombat(ctx: Ctx, damage: number): void {
   const combat = combatOf(ctx);
   for (const p of [combat.attacker, combat.defender]) {
     for (const iid of [...player(ctx.s, p).battlefield]) {
-      if (player(ctx.s, p).battlefield.includes(iid))
-        removeFromBattlefield(ctx, iid, 'combatEnded');
+      if (!player(ctx.s, p).battlefield.includes(iid)) continue;
+      if (combat.cardState[iid]?.returnToHand) removeFromBattlefield(ctx, iid, 'effect', 'hand');
+      else removeFromBattlefield(ctx, iid, 'combatEnded');
     }
   }
   ctx.s.combat = null;

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { PlayerId } from '@acg/engine';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
@@ -103,5 +106,41 @@ describe('game server', () => {
     expect(await client.next('rejected')).toMatchObject({ version: 0 });
     client.send({ type: 'explain', id: 7, action: { type: 'endTurn', player: 1 } });
     expect(await client.next('explained')).toMatchObject({ id: 7, reason: expect.any(String) });
+  });
+
+  it('treats a saved game that no longer replays as unknown, and keeps running', async () => {
+    // A saved game whose moves the current rules refuse (as after a rule change).
+    const dataDir = mkdtempSync(path.join(tmpdir(), 'acg-records-'));
+    writeFileSync(
+      path.join(dataDir, 'broken-game.json'),
+      JSON.stringify({
+        room: 'broken-game',
+        seed: 1,
+        names: ['Ann', 'Bob'],
+        tokens: ['token-for-ann-0000', 'token-for-bob-0000'],
+        createdAt: 0,
+        actions: [
+          { type: 'endTurn', player: 0 },
+          { type: 'endTurn', player: 0 },
+        ],
+      }),
+    );
+    const withData = await startServer({ port: 0, host: '127.0.0.1', dataDir });
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errors.push(args);
+    try {
+      const url = `http://127.0.0.1:${withData.port}`;
+      const res = await fetch(`${url}/api/seat/state`, {
+        headers: { authorization: 'Seat broken-game/token-for-ann-0000' },
+      });
+      expect(res.status).toBe(401);
+      expect(errors.join(' ')).toMatch(/replay failed/);
+      expect((await fetch(`${url}/api/health`)).status).toBe(200);
+    } finally {
+      console.error = original;
+      await withData.close();
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   });
 });

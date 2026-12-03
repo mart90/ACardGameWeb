@@ -13,6 +13,7 @@ export type {
   GameStatus,
   PlayerState,
   TurnEffect,
+  TurnSummary,
 } from './state';
 export type { Action, ActionType, RefreshPayment } from './actions';
 export type {

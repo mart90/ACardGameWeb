@@ -23,7 +23,7 @@ improvement). Decisions are recorded here as they're made.
 | A13 | Lifelink               | ✅ Fixed in phase 2 (attach rules are card data). "Friendly non-siege" isn't enforced                                                                                                                                                                                                                                                    |
 | A14 | Free refresh           | ✅ Fixed in phase 1. Neither player gets a free refresh on their first turn (it's granted when a turn ends)                                                                                                                                                                                                                              |
 | A15 | Cobalt                 | ✅ Fixed in phase 3 (values are computed, and each played value is recorded for Black market). `CurrencyValue` stays 0, which is wrong for anything that inspects value                                                                                                                                                                  |
-| A16 | Market                 | ✅ Decided in phase 3: Market only offers piles at or below your shop level, and refreshes from the pile you looked at. Can look at any pile, ignoring shop level. Possibly intended                                                                                                                                                     |
+| A16 | Market                 | ✅ Decided (card change 2026-12-03): Market looks at any pile, whatever your shop level, and then offers an optional normal refresh (a pile at or below your level). Can look at any pile, ignoring shop level. Possibly intended                                                                                                        |
 | A17 | Socrates               | ✅ Fixed in phase 3: every "draw" written on a card goes through one helper that applies Socrates. Moses's extra card is part of the normal end-of-turn draw, so Socrates doesn't add to it. Only some draw effects raise the event (Alexander, Gandhi and Moses don't)                                                                  |
 | A18 | Ring of power + Sauron | The Ring's end-of-combat trigger exiles the creature it's on before Sauron's win check runs, so Ring on Sauron gives you a new Sauron instead of the win. ✅ Fixed in phase 3: Ring on Sauron at end of combat wins.                                                                                                                     |
 
@@ -47,8 +47,11 @@ improvement). Decisions are recorded here as they're made.
 7. **Combat with no attacking creatures.** Opening with a permanent support and then passing
    resolves an empty combat that still uses up your attack. Fine, but make it explicit.
 8. **"Dealt damage"** (Thief, Wololo) is only tracked for attackers.
-9. **Resolution order between end-of-combat triggers** (Ring/Sauron, Vigilance, Wololo, Copy) is
-   LIFO by registration. Keep LIFO but make it visible in the UI and log.
+9. **Resolution order between end-of-combat triggers** (Ring/Sauron, Wololo, Copy) is
+   LIFO by registration. Keep LIFO but make it visible in the UI and log. Vigilance no longer
+   takes part (2026-12-02): its creature returns to hand at cleanup, after every end-of-combat
+   effect, so an Archer with Vigilance still deals its damage. Lifelink now triggers just before
+   combat resolves, so its life comes before any combat damage.
 10. **Upgrade cap.** Shop level 7 is the maximum (code).
 11. **Draw on the first turn.** The starting player draws 2. Is that enough compensation? Revisit
     with playtesting.
@@ -82,8 +85,12 @@ improvement). Decisions are recorded here as they're made.
     turn".
 23. ✅ **Optional targets can't be the card itself** (Squire says "another"; also applied to
     Scorpion and Paladin).
-24. ✅ **Copy** creates a temporary token copy of the creature, including its temporary stat
-    changes. The token stops existing when combat ends.
+24. ✅ **Imitate** (was Copy; changed 2026-12-03): the Imitate card itself enters play as a copy
+    of any unit in play, either side's, for either player. It copies the unit's definition (base
+    stats, types, keywords, text), not attached supports or temporary changes, and the unit's
+    "when you play this" effect runs. The defender chooses the unit to copy first, then an
+    attacker to block as usual; only units whose copy could block something are offered. When it
+    leaves play (combat ends, Rout, Falcon, death) it's Imitate again.
 25. ✅ **Wololo**: the stolen creature goes to the Wololo player's discard pile and becomes theirs.
 26. ✅ **Falcon** can be played again after returning to your hand (no restriction, unlike Rout).
 27. ✅ **Pikeman's +3 defense** applies once per lane, however many cavalry it fights.
@@ -95,8 +102,9 @@ improvement). Decisions are recorded here as they're made.
     resolution makes its own fresh choices.
 31. ✅ **Fires of industry** isn't a "draw from a card effect" for Socrates (it already says how
     many to draw).
-32. ✅ **Market** only offers piles at or below your shop level, and refreshes your shop from the
-    pile you looked at. If that pile has fewer than 4 cards, its discard pile is shuffled in first.
+32. ✅ **Market** (changed 2026-12-03) looks at the top five cards of any pile, then offers an
+    optional free refresh from a pile at or below your shop level. If the pile looked at has fewer
+    than 5 cards, its discard pile is shuffled in first.
 33. ✅ **Merchant and Beethoven stack** (each Merchant played is another −1), and costs never go
     below 0.
 34. ✅ **Breakthrough** only changes which piles you can refresh from and buy from with Free trade.
@@ -126,6 +134,18 @@ coherent. It also has content you can't ship:
 A full retheme is planned. To support it, the new code keeps **mechanics** (stable card id, cost,
 type, stats, abilities) separate from **presentation** (name, rules text, flavor, art, frame
 colour) from day one.
+
+**Renamed terms (2026-12-02):** players see **Unit** for creature and **Health** for a unit's
+defense stat. Only the player-facing text changed (card texts, rules, glossary, prompts, log, UI,
+the agent's state text). The code keeps `creature` and `defense` as internal names (for example
+`type: 'creature'`, `defenseOf`, `view.derived.creatures`), as it does for card ids. Older notes
+in these docs still use the old words.
+
+**Card changes (2026-12-03):** "target" became "choose", and texts that choose a unit say "in
+play" (Rout, Squire, Arrow runner, Scorpion, Paladin, Julius Caesar, Barrage, Imitate). Market,
+Imitate (was Copy) and Tree of life work differently (see items 24 and 32; Tree of life gains life
+equal to the blocked unit's power when it blocks). Thomas Aquinas gains 3 life. Captain 1/3,
+Falcon 3/2, Storyteller 1/1 with +2/+2 per legendary unit you have in play. Scorpion is ranged.
 
 ## D. Design notes and opportunities (not committed)
 

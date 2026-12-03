@@ -27,10 +27,17 @@ don't edit them; put what you learn in your notes.
 3. Loop until the game is over:
    - `wait_for_turn` (it returns when it's your move; if it says your opponent is still
      thinking, call it again);
-   - read the whole state, including "What happened since you last looked";
-   - think, using your notes, then `act` with the number of your choice. A turn has many moves:
-     keep acting until you end your turn or it's your opponent's move.
+   - read the state, including "What happened since you last looked";
+   - think, using your notes, then `act` with the number of your choice and the state's code.
+     A turn has many moves: keep acting until you end your turn or it's your opponent's move.
 4. Keep going on your own. Don't stop to ask the human between moves; they're playing too.
+
+One move per message: each `act` returns the new state, with new option numbers and a new
+code. Read it before choosing the next move. Codes are random, so a second move sent before
+you've seen the new state can't quote the right code, and is refused.
+
+To keep states short, sections you've already seen that haven't changed are left out (the state
+says which). If you lose track, `get_state` with `full: true` shows everything.
 
 The state lists only legal moves. Combat lanes show what would happen if combat resolved now,
 and block or attach options show how that lane would turn out. If a move is refused, read the

@@ -62,6 +62,15 @@ export function usePicker(h: Helpers) {
 
   const d = layout.decision;
   const candidates = new Set(d.cards ?? []);
+  // Where the cards to pick are, to tell the player where to look.
+  const mine = h.view.players[h.me];
+  const inZone = (zone: readonly InstanceId[]) => zone.some((iid) => candidates.has(iid));
+  const where = [
+    inZone(mine.hand ?? []) && 'your hand',
+    inZone(mine.shop) && 'your shop',
+    inZone(layout.theirHand) && "your opponent's hand",
+    h.view.players.some((p) => inZone(p.battlefield)) && 'the battlefield',
+  ].filter((w): w is string => typeof w === 'string');
   // Exactly one card or option: clicking it answers. Anything else needs a confirm.
   const instant = d.min === 1 && d.max === 1;
   const valid = picked.length >= d.min && picked.length <= d.max;
@@ -107,5 +116,14 @@ export function usePicker(h: Helpers) {
         action: valid ? () => submit(picked) : undefined,
       };
 
-  return { decision: d, theirHand: layout.theirHand, picked, instant, toggle, cardProps, main };
+  return {
+    decision: d,
+    theirHand: layout.theirHand,
+    where,
+    picked,
+    instant,
+    toggle,
+    cardProps,
+    main,
+  };
 }

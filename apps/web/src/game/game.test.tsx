@@ -123,6 +123,52 @@ describe('board', () => {
     return iid;
   };
 
+  it('opens the log, in browsers where scrollIntoView returns a promise', () => {
+    // Newer Chrome returns a promise; jsdom doesn't have the method at all.
+    Element.prototype.scrollIntoView = () => Promise.resolve() as unknown as void;
+    try {
+      game().startGame(42);
+      const p = game().viewer;
+      game().dispatch({ type: 'playCard', player: p, iid: state().players[p].hand[0]! });
+      renderBoard();
+      fireEvent.click(screen.getByTitle('Game log'));
+      const log = screen.getByRole('complementary', { name: 'Game log' });
+      expect(within(log).getByText(/plays Silver/)).toBeTruthy();
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it('drops the lane preview once the previewed card is played', async () => {
+    loadScenario('combat'); // player 0 attacks with Knight and Archer
+    const rage = give('rage');
+    game().select(rage);
+    renderBoard();
+    const field = screen.getByRole('region', { name: 'Battlefield' });
+    const archer = within(field).getByText('Archer');
+    const lanes = () =>
+      within(field).getAllByText(
+        /^(→ )?(Blocked|Blocked · tramples \d+|\d+ damage|No damage|Prevented)$/,
+      );
+
+    // Hovering a target previews the lanes as if Rage were played on it.
+    fireEvent.pointerEnter(archer);
+    const previewing = () => within(field).queryAllByText('→', { exact: false });
+    await waitFor(() => expect(previewing()).toHaveLength(2));
+
+    // Playing it ends the selection, so the hover never "ends": the preview must still go, and
+    // every lane must show its live outcome.
+    fireEvent.click(archer);
+    await waitFor(() => expect(previewing()).toHaveLength(0));
+    expect(lanes()).toHaveLength(2);
+
+    // A creature attacking afterwards gets its outcome too.
+    mutate((s) => (s.combat!.priority = 0));
+    const knight = give('knight');
+    game().dispatch({ type: 'playCard', player: 0, iid: knight });
+    await waitFor(() => expect(lanes()).toHaveLength(3));
+  });
+
   it("answers decisions on the board: Spy picks from the opponent's revealed hand", () => {
     loadScenario('decision');
     renderBoard();
@@ -135,11 +181,47 @@ describe('board', () => {
     const name = cardText(state().cards[target]!.defId).name;
     const theirHand = screen.getByRole('group', { name: "Bob's hand" });
     fireEvent.click(within(theirHand).getAllByRole('button', { name: new RegExp(`^${name}`) })[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    // The cards are picked where they are: no banner over the board, the header says where to
+    // click, and your area confirms.
+    expect(screen.queryByRole('region', { name: 'Your choice' })).toBeNull();
+    expect(within(field).getByText(/Click cards in your opponent's hand/)).toBeTruthy();
+    const area = screen.getByRole('region', { name: 'Your area' });
+    fireEvent.click(within(area).getByRole('button', { name: 'Confirm' }));
     expect(state().pending.decision).toBeNull();
     expect(state().players[1].discard.map((iid) => state().cards[iid]!.defId)).toContain(
       state().cards[target]!.defId,
     );
+  });
+
+  it('asks for a choice between options in a banner over the board, which can be hidden', () => {
+    loadScenario('midgame');
+    const reason = give('reason');
+    game().dispatch({ type: 'playCard', player: 0, iid: reason });
+    renderBoard();
+    const field = screen.getByRole('region', { name: 'Battlefield' });
+    const banner = () => screen.getByRole('region', { name: 'Your choice' });
+    expect(within(banner()).getByText(/Reason/)).toBeTruthy();
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('region', { name: 'Your choice' })).toBeNull();
+    fireEvent.click(within(field).getByRole('button', { name: 'Show' }));
+    const silvers = state().players[0].discard.length;
+    // One option: clicking it answers.
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Gain a Silver' }));
+    expect(state().pending.decision).toBeNull();
+    expect(state().players[0].discard.length).toBe(silvers + 1);
+  });
+
+  it('aligns rules text left in a hand of 12 or more cards', () => {
+    loadScenario('midgame');
+    while (state().players[0].hand.length < 11) give('well');
+    const { unmount } = renderBoard();
+    const hand = () => screen.getByRole('group', { name: 'Your hand' });
+    expect(hand().hasAttribute('data-crowded')).toBe(false);
+    unmount();
+    give('well');
+    renderBoard();
+    expect(hand().hasAttribute('data-crowded')).toBe(true);
   });
 
   it('answers a one-card choice from your hand with a single click', () => {

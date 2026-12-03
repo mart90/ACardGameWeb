@@ -27,6 +27,14 @@
 }
 
 /*
+ * A crowded hand (see CROWDED in Fan.tsx) shows only the left part of most cards, so their rules
+ * text starts at the left edge instead of being centred.
+ */
+.fan[data-crowded] {
+  --card-text-align: left;
+}
+
+/*
  * Your hand: the bottom of the cards sits below the screen edge (names and art stay visible);
  * hovering (or keyboard focus, but not a click's focus) straightens the card and raises it at a
  * larger size (growing from its bottom edge), just far enough to be fully visible. The container sets --fan-hover-y: how far up a card's

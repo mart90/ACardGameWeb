@@ -130,7 +130,7 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
           )}
           {selected !== null && (
             <p className={styles.mainHint}>
-              Choose a target for {cardText(h.defIdOf(selected) ?? '').name} · Esc to cancel
+              Choose where to play {cardText(h.defIdOf(selected) ?? '').name} · Esc to cancel
             </p>
           )}
         </div>

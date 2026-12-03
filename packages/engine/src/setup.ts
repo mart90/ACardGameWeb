@@ -37,6 +37,8 @@ function newPlayer(rules: RulesConfig): PlayerState {
     battlefield: [],
     attackedThisTurn: false,
     knownByOpponent: [],
+    bought: [],
+    lastTurn: null,
   };
 }
 

@@ -15,6 +15,8 @@ const WAIT_SECONDS = Number(process.env.ACG_WAIT_SECONDS ?? 240);
 
 interface AgentState {
   version: number;
+  /** Random, and new with every state: a move must quote it, so it answers a state the agent read. */
+  code: string;
   status: 'your-move' | 'waiting' | 'finished';
   text: string;
   choices: string[];
@@ -30,9 +32,15 @@ interface Tool {
 
 class ToolError extends Error {}
 
-// The seat this process plays, and the newest state version the agent has been shown.
+// The seat this process plays, the newest state version the agent has been shown (for the log
+// lines it hasn't seen), and the
+// sections of the state it has seen (by heading), so unchanged ones can be left out.
 let seat: { room: string; token: string } | null = null;
 let seen = 0;
+let shown = new Map<string, string>();
+
+/** Sections shown every time: they're new each time, or needed to answer. */
+const ALWAYS = new Set(['What happened since you last looked', 'Decision', 'Your options']);
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<{ status: number; body: T }> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -50,22 +58,50 @@ function needSeat(): void {
   if (!seat) throw new ToolError('Join a game first with join_game.');
 }
 
-/** The state as the agent reads it, with a reminder of how to answer. */
-function present(state: AgentState): string {
+/**
+ * The state as the agent reads it, with a reminder of how to answer. Unless `full`, sections the
+ * agent has already seen, unchanged, are left out and named instead.
+ */
+function present(state: AgentState, full = false): string {
   seen = Math.max(seen, state.version);
+  const [header, ...sections] = state.text.split(/\n\n(?=## )/);
+  const keyOf = (section: string) =>
+    section
+      .slice(3, section.includes('\n') ? section.indexOf('\n') : undefined)
+      .replace(/\s*\(.*\)$/, '');
+  const now = new Map(sections.map((s) => [keyOf(s), s]));
+  const unchanged = full
+    ? []
+    : [...now].filter(([key, s]) => !ALWAYS.has(key) && shown.get(key) === s).map(([k]) => k);
+  const gone = full ? [] : [...shown.keys()].filter((key) => !now.has(key) && !ALWAYS.has(key));
+  shown = now;
+
+  const notes = [
+    unchanged.length > 0 &&
+      `Unchanged since you last saw them, so left out: ${unchanged.join(', ')}.`,
+    gone.length > 0 && `No longer shown (empty or over): ${gone.join(', ')}.`,
+  ].filter(Boolean);
+  const kept = [...now].filter(([key]) => !unchanged.includes(key)).map(([, s]) => s);
+  const text = [header, ...(notes.length > 0 ? [`(${notes.join(' ')})`] : []), ...kept].join(
+    '\n\n',
+  );
+
+  const answer = (what: string) => `Answer with act: code = "${state.code}", choice = ${what}.`;
   const how =
     state.status === 'finished'
       ? 'The game is over. Use game_log for the full record.'
       : state.status === 'waiting'
         ? "It's your opponent's move. Call wait_for_turn."
         : state.pick
-          ? `Answer with act, choice = a list of numbers (pick ${
-              state.pick.min === state.pick.max
-                ? state.pick.min
-                : `${state.pick.min} to ${state.pick.max}`
-            }).`
-          : 'Answer with act, choice = one number.';
-  return `${state.text}\n\n(${how} State version ${state.version}.)`;
+          ? answer(
+              `a list of numbers (pick ${
+                state.pick.min === state.pick.max
+                  ? state.pick.min
+                  : `${state.pick.min} to ${state.pick.max}`
+              })`,
+            )
+          : answer('one number');
+  return `${text}\n\n(${how})`;
 }
 
 const tools: Tool[] = [
@@ -85,6 +121,7 @@ const tools: Tool[] = [
         throw new ToolError('That is not an invite link: expected …#/join/<room>/<token>.');
       seat = { room: match[1]!, token: match[2]! };
       seen = 0;
+      shown = new Map();
       const { status, body } = await api<AgentState & { error?: string }>(
         '/api/seat/state?since=0',
       );
@@ -98,12 +135,17 @@ const tools: Tool[] = [
   {
     name: 'get_state',
     description:
-      'The game as you can see it now: life, hands, shops, combat, public piles, what happened since you last looked, and your numbered options.',
-    inputSchema: { type: 'object', properties: {} },
-    async run() {
+      'The game as you can see it now: life, hands, shops, combat, public piles, what happened since you last looked, and your numbered options. Sections you have already seen unchanged are left out, unless full is true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        full: { type: 'boolean', description: 'Show every section, changed or not' },
+      },
+    },
+    async run(args) {
       needSeat();
       const { body } = await api<AgentState>(`/api/seat/state?since=${seen}`);
-      return present(body);
+      return present(body, args.full === true);
     },
   },
   {
@@ -124,27 +166,38 @@ const tools: Tool[] = [
   {
     name: 'act',
     description:
-      'Make a move: the number of one of your options. For a decision (choose cards or options), a list of numbers. Returns the new state.',
+      'Make one move: the number of one of your options (for a decision, a list of numbers), and the code of the state you are answering. Returns the new state, with a new code and new option numbers: read it before the next move. A move quoting an old code is refused.',
     inputSchema: {
       type: 'object',
       properties: {
+        code: {
+          type: 'string',
+          description: 'The code from the end of the state you are answering',
+        },
         choice: {
           description: 'An option number, or a list of numbers for a decision',
           oneOf: [{ type: 'integer' }, { type: 'array', items: { type: 'integer' } }],
         },
       },
-      required: ['choice'],
+      required: ['code', 'choice'],
     },
     async run(args) {
       needSeat();
-      const choice = args.choice;
+      const { code, choice } = args;
+      if (typeof code !== 'string') {
+        throw new ToolError('Give the code too: it is at the end of the state you are answering.');
+      }
       const { status, body } = await api<AgentState & { error?: string; state?: AgentState }>(
-        '/api/seat/act',
-        { method: 'POST', body: JSON.stringify({ version: seen, choice }) },
+        `/api/seat/act?since=${seen}`,
+        { method: 'POST', body: JSON.stringify({ code, choice }) },
       );
       if (status === 200) return present(body);
       const current = body.state ? `\n\n${present(body.state)}` : '';
-      return `That move wasn't made: ${body.error ?? `the server answered ${status}`}.${current}`;
+      const why =
+        status === 409
+          ? `"${code}" is not the current state's code. Make one move per message, and read the new state before choosing the next one`
+          : (body.error ?? `the server answered ${status}`);
+      return `That move wasn't made: ${why}.${current}`;
     },
   },
   {
@@ -219,7 +272,7 @@ async function handle(request: Request): Promise<void> {
         capabilities: { tools: {} },
         serverInfo: { name: 'acg-game', version: '0.1.0' },
         instructions:
-          'Tools for playing one seat of the card game. join_game with your invite link, then loop: wait_for_turn, read the state, act.',
+          'Tools for playing one seat of the card game. join_game with your invite link, then loop: wait_for_turn, read the state, act (one move per message, quoting the code of the state you are answering).',
       });
     case 'ping':
       return reply(id, {});

@@ -260,7 +260,7 @@ describe('combat resolution', () => {
       ...blockers.map((card) => ({ p: 1 as const, card, target: 0 })),
     ]);
     expect(laneOutcome(s, s.combat!.attackers[0]!)).toMatchObject(expected);
-    const before = s.players[1].life; // Tree of life gains 3 life when it blocks.
+    const before = s.players[1].life; // Tree of life gains life when it blocks.
     const { state: after, events } = resolveCombat(s);
     expect(after.players[1].life).toBe(before - expected.damage);
     expect(events.find((e) => e.type === 'laneResolved')).toMatchObject({ outcome: expected });

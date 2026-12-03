@@ -52,12 +52,6 @@ export const SwordIcon = (p: IconProps) => (
   </Svg>
 );
 
-export const ShieldIcon = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 2.8 19.5 5.5v6.2c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V5.5z" />
-  </Svg>
-);
-
 export const BannerIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 21V3" />

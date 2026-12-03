@@ -1,5 +1,5 @@
-import { addAttackingToken, removeFromBattlefield } from '../combat';
-import { powerOf, subtypesOf } from '../combat-rules';
+import { enterAsCopy, removeFromBattlefield } from '../combat';
+import { checkBlock, powerOf, subtypesOf } from '../combat-rules';
 import {
   combatCardState,
   creaturesInPlay,
@@ -11,8 +11,10 @@ import {
   ownerOf,
   supportsInPlay,
 } from '../effects';
-import { createInstance, emit, endGame } from '../ops';
+import { endGame } from '../ops';
 import { defOf, instance } from '../queries';
+import type { GameState } from '../state';
+import type { InstanceId, PlayerId } from '../types';
 import { opponentOf } from '../types';
 import { chooseCards, chooseOptions, self, who } from './helpers';
 import type { Ability } from './types';
@@ -21,11 +23,26 @@ const discardTargets: NonNullable<Ability['handlers']>[string] = (ctx, _data, ch
   for (const t of choice.cards) removeFromBattlefield(ctx, t, 'effect', 'discard');
 };
 
+/**
+ * The units Imitate (`me`, played by `p`) can copy: any unit in play for the attacker; for the
+ * defender, only units whose copy could block one of the attackers.
+ */
+function copyCandidates(s: GameState, me: InstanceId, p: PlayerId): InstanceId[] {
+  const combat = s.combat;
+  if (!combat) return [];
+  const units = creaturesInPlay(s);
+  if (combat.attacker === p) return units;
+  return units.filter((u) =>
+    combat.attackers.some((a) => checkBlock(s, me, a, instance(s, u).defId) === null),
+  );
+}
+
 export const SUPPORTS: Record<string, Ability> = {
   // Rage, Inspiration, Wings and Engineering are pure data (see the card library).
 
+  // Just before combat resolves, so the life comes before any combat damage.
   lifelink: {
-    onCombatEnd(ctx, me) {
+    beforeResolution(ctx, me) {
       const host = hostOf(ctx.s, me);
       if (host !== null) gainLife(ctx, ownerOf(ctx.s, me), powerOf(ctx.s, host), me);
     },
@@ -78,27 +95,28 @@ export const SUPPORTS: Record<string, Ability> = {
     handlers: { discard: discardTargets },
   },
 
+  // The creature goes back to hand when combat is cleaned up, after every end-of-combat effect
+  // (an Archer with Vigilance still deals its damage).
   vigilance: {
     onCombatEnd(ctx, me) {
       const host = hostOf(ctx.s, me);
-      if (host !== null) removeFromBattlefield(ctx, host, 'effect', 'hand');
+      if (host !== null) combatCardState(ctx, host).returnToHand = true;
     },
   },
 
-  // This becomes a copy of target friendly attacking creature for the rest of combat: a token
-  // that copies the creature's temporary stat changes and stops existing when combat ends.
+  // Imitate: this enters play as a copy of a unit in play (either side's) for the rest of
+  // combat. It copies the unit's definition only (base stats, keywords and text), not attached
+  // supports or temporary changes, and the unit's "when you play this" effect runs. The defender
+  // then blocks with it as with any unit, choosing the attacker after the unit to copy.
   copy: {
-    canPlay(s, _me, p) {
-      if (s.combat?.attacker !== p) return 'Only the attacker can play this';
-      return s.combat.attackers.some((a) => ownerOf(s, a) === p)
-        ? null
-        : 'You have no attacking creature';
+    canPlay(s, me, p) {
+      return copyCandidates(s, me, p).length > 0 ? null : 'There is no unit to copy';
     },
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
         player: p,
-        cards: ctx.s.combat!.attackers.filter((a) => ownerOf(ctx.s, a) === p),
+        cards: copyCandidates(ctx.s, me, p),
         min: 1,
         max: 1,
         then: 'copy',
@@ -107,23 +125,27 @@ export const SUPPORTS: Record<string, Ability> = {
     handlers: {
       copy(ctx, data, choice) {
         const p = who(data);
-        for (const target of choice.cards) {
-          const token = createInstance(ctx, instance(ctx.s, target).defId, p);
-          instance(ctx.s, token).token = true;
-          emit(ctx, {
-            type: 'cardGained',
-            player: p,
-            iid: token,
-            defId: instance(ctx.s, token).defId,
-            to: 'battlefield',
-          });
-          const temp = ctx.s.combat!.cardState[target];
-          if (temp?.power || temp?.defense) {
-            combatCardState(ctx, token).power = temp.power ?? 0;
-            combatCardState(ctx, token).defense = temp.defense ?? 0;
-          }
-          addAttackingToken(ctx, p, token);
+        const of = choice.cards[0]!;
+        const defId = instance(ctx.s, of).defId;
+        if (ctx.s.combat!.attacker === p) {
+          enterAsCopy(ctx, p, self(data), defId, of);
+          return;
         }
+        chooseCards(ctx, {
+          self: self(data),
+          player: p,
+          cards: ctx.s.combat!.attackers.filter(
+            (a) => checkBlock(ctx.s, self(data), a, defId) === null,
+          ),
+          min: 1,
+          max: 1,
+          then: 'block',
+          data: { defId, of },
+        });
+      },
+      block(ctx, data, choice) {
+        const { defId, of } = data as { defId: string; of: InstanceId };
+        enterAsCopy(ctx, who(data), self(data), defId, of, choice.cards[0]!);
       },
     },
   },

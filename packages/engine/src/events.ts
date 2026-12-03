@@ -77,8 +77,16 @@ export type GameEvent =
       from: ZoneName;
       to: ZoneName;
     }
-  /** A new card was created (Silver, Gold, Sauron, a Copy token). */
+  /** A new card was created (Silver, Gold, Sauron). */
   | { type: 'cardGained'; player: PlayerId; iid: InstanceId; defId: string; to: ZoneName }
+  /** Imitate entered play as a copy of `of`, a unit with id `defId`. */
+  | {
+      type: 'enteredAsCopy';
+      player: PlayerId;
+      iid: InstanceId;
+      defId: string;
+      of: InstanceId;
+    }
   /** `iids` is null in redacted events. */
   | {
       type: 'cardsRevealed';

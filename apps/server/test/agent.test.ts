@@ -2,7 +2,7 @@ import { CARD_TEXT, cardText, optionLabel, promptText } from '@acg/content';
 import { nextInt, seedRng, type PlayerId } from '@acg/engine';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { actionForChoice, type AgentState } from '../src/agent';
-import { agentState } from '../src/agent-api';
+import { agentState, type SeatState } from '../src/agent-api';
 import type { CreatedRoom } from '../src/protocol';
 import { Room } from '../src/room';
 import { startServer, type RunningServer } from '../src/server';
@@ -81,6 +81,26 @@ describe('agent text', () => {
     expect(state.choices.some((c) => /concede/i.test(c))).toBe(false);
   });
 
+  it("shows this turn's plays and buys, and on your turn your opponent's last turn", () => {
+    const room = Room.create('room-agent', 4, ['Mart', 'Claude'], TOKENS);
+    const seat = mover(room)!;
+    const other = seat === 0 ? 1 : 0;
+    for (const iid of room.snapshot(seat).view.players[seat].hand ?? []) {
+      room.act(seat, { type: 'playCard', player: seat, iid }, room.version);
+    }
+    room.act(seat, { type: 'buyBasic', player: seat, cardId: 'silver' }, room.version);
+    const mine = agentState(room, seat, 0).text;
+    expect(mine).toMatch(/## This turn, you\n- Played: Silver ×\d\n- Bought: Silver/);
+
+    room.act(seat, { type: 'endTurn', player: seat }, room.version);
+    const theirs = agentState(room, other, 0).text;
+    expect(theirs).toMatch(
+      new RegExp(
+        `## ${['Mart', 'Claude'][seat]}'s last turn\\n- Played: Silver ×\\d\\n- Bought: Silver`,
+      ),
+    );
+  });
+
   it("never names a card the seat can't see", () => {
     const names = Object.entries(CARD_TEXT).map(([id, t]) => ({ id, name: t.name }));
     for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -145,7 +165,7 @@ describe('seat API', () => {
     const created = await create();
     const states = await Promise.all(
       ([0, 1] as const).map((seat) =>
-        json<AgentState>(fetch(`${base}/api/seat/state`, { headers: as(created, seat) })),
+        json<SeatState>(fetch(`${base}/api/seat/state`, { headers: as(created, seat) })),
       ),
     );
     const seat = states[0]!.status === 'your-move' ? 0 : 1;
@@ -157,19 +177,34 @@ describe('seat API', () => {
     );
 
     const end = states[seat]!.choices.indexOf('End your turn') + 1;
-    const stale = await fetch(`${base}/api/seat/act`, {
-      method: 'POST',
-      headers: as(created, seat),
-      body: JSON.stringify({ version: 7, choice: end }),
-    });
-    expect(stale.status).toBe(409);
+    // A move must quote the code of the state it answers: other codes (including the other
+    // seat's) are refused.
+    expect(states[seat]!.code).toMatch(/^[A-Za-z0-9_-]{8}$/);
+    expect(states[other]!.code).not.toBe(states[seat]!.code);
+    for (const code of ['00000000', states[other]!.code]) {
+      const wrong = await fetch(`${base}/api/seat/act`, {
+        method: 'POST',
+        headers: as(created, seat),
+        body: JSON.stringify({ code, choice: end }),
+      });
+      expect(wrong.status).toBe(409);
+    }
     const played = await fetch(`${base}/api/seat/act`, {
       method: 'POST',
       headers: as(created, seat),
-      body: JSON.stringify({ version: 0, choice: end }),
+      body: JSON.stringify({ code: states[seat]!.code, choice: end }),
     });
     expect(played.status).toBe(200);
-    expect((await json<AgentState>(played)).status).toBe('waiting');
+    const after = await json<SeatState>(played);
+    expect(after.status).toBe('waiting');
+    expect(after.code).not.toBe(states[seat]!.code);
+    // The old code no longer works.
+    const again = await fetch(`${base}/api/seat/act`, {
+      method: 'POST',
+      headers: as(created, seat),
+      body: JSON.stringify({ code: states[seat]!.code, choice: 1 }),
+    });
+    expect(again.status).toBe(409);
 
     const woken = await waiting;
     expect(woken.status).toBe('your-move');
@@ -180,7 +215,7 @@ describe('seat API', () => {
     const rules = await json<{ text: string }>(fetch(`${base}/api/rules`));
     expect(rules.text).toMatch(/^# Rules/);
     const knight = await json<{ text: string }>(fetch(`${base}/api/cards?name=knight`));
-    expect(knight.text).toMatch(/^Knight \(Creature/);
+    expect(knight.text).toMatch(/^Knight \(Unit/);
     const all = await json<{ text: string }>(fetch(`${base}/api/cards`));
     expect(all.text.split('\n').length).toBeGreaterThan(80);
   });

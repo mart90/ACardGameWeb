@@ -83,6 +83,14 @@ function combat(): GameState {
   return s; // Player 0 to act.
 }
 
+/** In the combat scenario, player 0 has played Imitate and chooses a unit in play to copy. */
+function imitate(): GameState {
+  let s = combat();
+  const im = give(s, 0, ['copy'])[0]!;
+  s = act(s, { type: 'playCard', player: 0, iid: im });
+  return s;
+}
+
 /** Player 0 has played Spy and must choose a card from player 1's revealed hand. */
 function decision(): GameState {
   let s = midgame();
@@ -111,6 +119,7 @@ function pileChoice(): GameState {
 export const SCENARIOS: Record<string, () => GameState> = {
   midgame,
   combat,
+  imitate,
   decision,
   handChoice,
   pileChoice,

@@ -64,7 +64,14 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     if (open) return open;
     const record = store?.load(id);
     if (!record) return null;
-    const room = Room.fromRecord(record);
+    // A saved game replays under the current rules; after a rule change an old one may not.
+    let room: Room;
+    try {
+      room = Room.fromRecord(record);
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : e);
+      return null;
+    }
     rooms.set(id, room);
     return room;
   };

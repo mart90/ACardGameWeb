@@ -48,7 +48,7 @@ Three things set it apart from both of its inspirations:
 | Played this turn            | Public                   | Separate from discard. Moves to discard at end of turn            |
 | Leader                      | Public                   | 0 or 1 card                                                       |
 | Shop                        | Public                   | Up to 3 cards. A bought slot stays empty until the next refresh   |
-| Battlefield (during combat) | Public                   | Attacking creatures, blockers, attached supports, global supports |
+| Battlefield (during combat) | Public                   | Attacking units, blockers, attached supports, global supports     |
 
 Shared zones: the shop piles (hidden, count public) and the shop discards (public). Exiled cards
 leave the game.
@@ -75,7 +75,7 @@ and in any order:
    maximum level is 7.
 4. **Buy a card from your shop** by paying its cost. It goes to your discard pile.
 5. **Buy a Silver (3) or a Gold (6).** It goes to your discard pile.
-6. **Attack** by playing a creature or support (see _Combat_). Once per turn.
+6. **Attack** by playing a unit or support (see _Combat_). Once per turn.
 7. **End your turn:**
    1. Move all "played this turn" cards to your discard pile.
    2. **Fatigue:** if you have more than 12 cards in hand, lose life equal to (hand size − 12).
@@ -93,14 +93,14 @@ Eva (worship 10 times), and Sauron with the Ring of power attached at the end of
 
 ## Playing cards
 
-There are five card types: **Currency, Action, Leader, Creature, Support.**
+There are five card types: **Currency, Action, Leader, Unit, Support.**
 
 | Type     | Outside combat                                                                  | During combat | Where it goes    |
 | -------- | ------------------------------------------------------------------------------- | ------------- | ---------------- |
 | Currency | Yes. Adds its value to the pool                                                 | No            | Played this turn |
 | Action   | Yes. Resolve the effect                                                         | No            | Played this turn |
 | Leader   | Yes. Replaces your current leader, which is removed from the game               | No            | Leader slot      |
-| Creature | Yes. **Starts combat** as the attacker (once per turn)                          | Yes           | Battlefield      |
+| Unit     | Yes. **Starts combat** as the attacker (once per turn)                          | Yes           | Battlefield      |
 | Support  | Only _permanent_ supports can start combat. Instant and attached supports can't | Yes           | Depends on kind  |
 
 Supports come in three kinds:
@@ -109,7 +109,7 @@ Supports come in three kinds:
   "played this turn". The defender's copy goes to their discard pile.
 - **Permanent / global** (e.g. Wall, Blacksmith, Valor): stays on the battlefield until combat
   ends.
-- **Attached** (the code calls these _Equipment_, e.g. Rage, Wings): attaches to a target creature
+- **Attached** (the code calls these _Equipment_, e.g. Rage, Wings): attaches to a target unit
   and leaves with it.
 
 Subtypes: Infantry, Cavalry, Ranged, Flying, Siege, Legendary. They matter for keywords and card
@@ -117,25 +117,25 @@ interactions.
 
 ## Combat
 
-1. **Start:** the active player plays a creature, or a permanent support, outside combat. They
+1. **Start:** the active player plays a unit, or a permanent support, outside combat. They
    become the **attacker** and their opponent the **defender**. A player can start combat only
    once per turn.
 2. **Exchange:** after each card is played, priority passes to the other player. On your priority
-   you play a creature or support, or **pass**. When both players pass in a row, combat resolves.
-   - An attacker's creature is an **attacking creature**.
-   - A defender's creature must **block** a specific attacking creature. Several blockers can
+   you play a unit or support, or **pass**. When both players pass in a row, combat resolves.
+   - An attacker's unit is an **attacking unit**.
+   - A defender's unit must **block** a specific attacking unit. Several blockers can
      block the same attacker.
    - Currency, Action and Leader cards can't be played during combat.
-3. **Removal:** a creature whose defense drops to 0 at any point is removed immediately, together
+3. **Removal:** a unit whose health drops to 0 at any point is removed immediately, together
    with its attached supports. The code checks this after every play.
-4. **Resolution:** for each attacking creature, with the blockers' power and defense summed
-   (a creature's power is all its modifiers added up, and never less than 0):
-   - It is **blocked** if `attacker power < total blocker defense` **or**
-     `attacker defense ≤ total blocker power`.
+4. **Resolution:** for each attacking unit, with the blockers' power and health summed
+   (a unit's power is all its modifiers added up, and never less than 0):
+   - It is **blocked** if `attacker power < total blocker health` **or**
+     `attacker health ≤ total blocker power`.
    - If it isn't blocked, it deals damage equal to its power to the defender.
-   - **Trample:** if it is blocked, it still deals `power − total blocker defense` (when that's
+   - **Trample:** if it is blocked, it still deals `power − total blocker health` (when that's
      positive).
-   - **Creatures don't damage each other.** Blocking decides only whether damage gets through, so
+   - **Units don't damage each other.** Blocking decides only whether damage gets through, so
      blockers and attackers survive resolution.
 5. **Cleanup:** the attacker's battlefield cards go to "played this turn". The defender's go to
    their discard pile, so the defender's blockers are spent too. All combat modifiers end.
@@ -144,15 +144,15 @@ interactions.
 
 ### Keywords and combat rules
 
-| Keyword                      | Rule                                                                                                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Flying**                   | Can only be blocked by Flying or Ranged creatures (and Tree of life). **[code]** Ineligible blockers can still be assigned and are silently ignored at resolution |
-| **Trample**                  | See resolution above                                                                                                                                              |
-| **Can't block**              | Assassin, Trebuchet. The code enforces this as "can only be played as the attacker"                                                                               |
-| **Taunt** (Champion)         | The defender must block this creature before blocking anything else                                                                                               |
-| **Unblockable**              | Charlemagne's second creature                                                                                                                                     |
-| **Only blockable by Ranged** | Horse archer                                                                                                                                                      |
-| **Exile**                    | The card is removed from the game                                                                                                                                 |
+| Keyword                      | Rule                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Flying**                   | Can only be blocked by Flying or Ranged units (and Tree of life). **[code]** Ineligible blockers can still be assigned and are silently ignored at resolution |
+| **Trample**                  | See resolution above                                                                                                                                          |
+| **Can't block**              | Assassin, Trebuchet. The code enforces this as "can only be played as the attacker"                                                                           |
+| **Taunt** (Champion)         | The defender must block this unit before blocking anything else                                                                                               |
+| **Unblockable**              | Charlemagne's second unit                                                                                                                                     |
+| **Only blockable by Ranged** | Horse archer                                                                                                                                                  |
+| **Exile**                    | The card is removed from the game                                                                                                                             |
 
 ### Resolution order
 

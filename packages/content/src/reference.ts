@@ -5,7 +5,7 @@ import { typeLine } from './glossary';
 const nameOf = (id: string) => CARD_TEXT[id]?.name ?? id;
 
 /**
- * One card in a line: "Knight (Creature — Cavalry, cost 5, 4/3): rules text". With `copies`,
+ * One card in a line: "Knight (Unit — Cavalry, cost 5, 4/3): rules text". With `copies`,
  * also how many copies are in its shop pile.
  */
 export function describeCard(id: string, options: { copies?: boolean } = {}): string {

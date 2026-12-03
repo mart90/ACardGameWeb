@@ -11,7 +11,14 @@ import {
   effectiveShopLevel,
   upgradeCost,
 } from './queries';
-import type { CardInstance, CombatState, GameState, GameStatus, TurnEffect } from './state';
+import type {
+  CardInstance,
+  CombatState,
+  GameState,
+  GameStatus,
+  TurnEffect,
+  TurnSummary,
+} from './state';
 import type { InstanceId, PlayerId, Tier } from './types';
 import { PLAYERS, TIERS } from './types';
 
@@ -35,6 +42,10 @@ export interface PlayerView {
    * For the viewer's opponent, this is what the viewer has seen in their hand.
    */
   knownHand: string[];
+  /** Card ids bought this turn (public). */
+  bought: string[];
+  /** What this player played and bought on their last turn, by card id (public). */
+  lastTurn: TurnSummary | null;
 }
 
 /**
@@ -135,6 +146,8 @@ export function viewFor(s: GameState, viewer: PlayerId): GameView {
       battlefield: [...ps.battlefield],
       attackedThisTurn: ps.attackedThisTurn,
       knownHand: [...ps.knownByOpponent],
+      bought: [...ps.bought],
+      lastTurn: ps.lastTurn && { played: [...ps.lastTurn.played], bought: [...ps.lastTurn.bought] },
     };
   }) as [PlayerView, PlayerView];
 

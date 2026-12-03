@@ -101,6 +101,7 @@ function buy(
   }
   instance(s, iid).owner = p;
   ps.discard.push(iid);
+  ps.bought.push(instance(s, iid).defId);
   changeCurrency(ctx, p, -cost);
   emit(ctx, { type: 'cardBought', player: p, iid, defId: instance(s, iid).defId, cost, source });
   getAbility(instance(s, iid).defId)?.onBuy?.(ctx, iid, p, cost);
@@ -142,6 +143,10 @@ function worship(ctx: Ctx, p: PlayerId): void {
 function endTurn(ctx: Ctx, p: PlayerId): void {
   const { s } = ctx;
   const ps = player(s, p);
+
+  // What this turn's plays and buys were, for the board to show during the opponent's turn.
+  ps.lastTurn = { played: ps.played.map((iid) => instance(s, iid).defId), bought: ps.bought };
+  ps.bought = [];
 
   // 1. Cards played this turn go to the discard pile.
   if (ps.played.length > 0) {

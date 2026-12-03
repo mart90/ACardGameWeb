@@ -64,15 +64,14 @@ export const ACTIONS: Record<string, Ability> = {
     },
   },
 
-  // Look at the top four cards of a shop pile (at or below your shop level), put any of them on
-  // the bottom, then refresh your shop from that pile.
+  // Look at the top five cards of any shop pile and put any of them on the bottom. Then you may
+  // refresh your shop for free, from any pile at or below your shop level, as a normal refresh.
   market: {
     onPlay(ctx, me, p) {
-      const level = effectiveShopLevel(ctx.s, p);
       chooseOptions(ctx, {
         self: me,
         player: p,
-        options: TIERS.filter((t) => t <= level).map(String),
+        options: TIERS.map(String),
         min: 1,
         max: 1,
         then: 'look',
@@ -82,7 +81,7 @@ export const ACTIONS: Record<string, Ability> = {
       look(ctx, data, choice) {
         const tier = Number(choice.options[0]) as Tier;
         const pile = ctx.s.shopPiles[tier];
-        if (pile.length < 4 && ctx.s.shopDiscards[tier].length > 0) {
+        if (pile.length < 5 && ctx.s.shopDiscards[tier].length > 0) {
           pile.push(...ctx.s.shopDiscards[tier].splice(0));
           shuffleInPlace(ctx, pile);
           emit(ctx, { type: 'shopPileReshuffled', tier, count: pile.length });
@@ -90,9 +89,9 @@ export const ACTIONS: Record<string, Ability> = {
         chooseCards(ctx, {
           self: self(data),
           player: who(data),
-          cards: pile.slice(0, 4),
+          cards: pile.slice(0, 5),
           min: 0,
-          max: 4,
+          max: 5,
           then: 'bottom',
           data: { tier },
         });
@@ -104,7 +103,19 @@ export const ACTIONS: Record<string, Ability> = {
           pile.splice(pile.indexOf(c), 1);
           pile.push(c);
         }
-        replaceShop(ctx, who(data), tier, 'effect');
+        const level = effectiveShopLevel(ctx.s, who(data));
+        chooseOptions(ctx, {
+          self: self(data),
+          player: who(data),
+          options: ['no', ...TIERS.filter((t) => t <= level).map(String)],
+          min: 1,
+          max: 1,
+          then: 'refresh',
+        });
+      },
+      refresh(ctx, data, choice) {
+        const option = choice.options[0]!;
+        if (option !== 'no') replaceShop(ctx, who(data), Number(option) as Tier, 'effect');
       },
     },
   },

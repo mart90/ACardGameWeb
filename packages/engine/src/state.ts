@@ -5,10 +5,16 @@ import type { InstanceId, PlayerId, Tier } from './types';
 /** A physical card in this game. Everything else about it comes from its definition. */
 export interface CardInstance {
   readonly iid: InstanceId;
-  readonly defId: string;
+  /**
+   * The card's definition. Only Imitate changes it: while it's in play as a copy of a unit,
+   * this is that unit's id, and `printedId` keeps its own until it leaves the battlefield.
+   */
+  defId: string;
+  /** The card's own id while it's in play as a copy of another card (Imitate). */
+  printedId?: string;
   /** null while the card is in the shared shop pool and nobody has bought it. */
   owner: PlayerId | null;
-  /** Tokens (e.g. Copy's copy) stop existing when they leave the battlefield. */
+  /** Tokens stop existing when they leave the battlefield. */
   token?: true;
   /** Counters on the card (Eva's worship counters). */
   counters?: number;
@@ -40,6 +46,19 @@ export interface PlayerState {
    * when the player plays or discards a card with that name, one known copy is forgotten.
    */
   knownByOpponent: string[];
+  /**
+   * Card ids (not instances) bought this turn, in order. Buying is public; ids rather than
+   * instances, because a bought card can later be shuffled out of sight.
+   */
+  bought: string[];
+  /** What this player played and bought on their last turn, by card id. */
+  lastTurn: TurnSummary | null;
+}
+
+/** A finished turn's plays and buys, by card id, for the board to show until the next one. */
+export interface TurnSummary {
+  played: string[];
+  bought: string[];
 }
 
 /** Per-creature combat state. Cleared when combat ends. */
@@ -52,6 +71,8 @@ export interface CombatCardState {
   dealtDamage?: boolean;
   /** Options chosen when the card was played (Wisdom). */
   choices?: string[];
+  /** Goes to its owner's hand when combat is cleaned up (Vigilance). */
+  returnToHand?: boolean;
 }
 
 /**

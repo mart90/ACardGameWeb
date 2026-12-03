@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { awaitingPlayer, getLegalActions } from '../src';
+import { awaitingPlayer, getLegalActions, viewFor } from '../src';
 import { act, give, handDefs, newGame, rejected, run, withPlayer } from './helpers';
 
 describe('playing cards', () => {
@@ -144,5 +144,23 @@ describe('hand persistence', () => {
     s = act(s, { type: 'endTurn', player: 1 });
     expect(s.players[0].hand).toContain(kept);
     expect(handDefs(s, 0).length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('turn summaries', () => {
+  it("records a turn's buys, and its plays and buys once it ends, for both players to see", () => {
+    let s = newGame();
+    for (const iid of [...s.players[0].hand]) s = act(s, { type: 'playCard', player: 0, iid });
+    s = act(s, { type: 'buyBasic', player: 0, cardId: 'silver' });
+    expect(s.players[0].bought).toEqual(['silver']);
+    expect(viewFor(s, 1).players[0].bought).toEqual(['silver']); // buying is public
+
+    const played = s.players[0].played.map((iid) => s.cards[iid]!.defId);
+    s = act(s, { type: 'endTurn', player: 0 });
+    expect(s.players[0].bought).toEqual([]);
+    const summary = { played, bought: ['silver'] };
+    expect(s.players[0].lastTurn).toEqual(summary);
+    expect(viewFor(s, 1).players[0].lastTurn).toEqual(summary);
+    expect(viewFor(s, 0).players[0].lastTurn).toEqual(summary);
   });
 });

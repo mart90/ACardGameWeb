@@ -129,10 +129,10 @@ describe('leaders', () => {
     expect(playNew(s, 0, 'sacrifice').state.players[0].life).toBe(16);
   });
 
-  it('Thomas Aquinas gains 2 life when you buy a card', () => {
+  it('Thomas Aquinas gains 3 life when you buy a card', () => {
     let [s] = setLeader(newGame(), 0, 'thomas-aquinas');
     s = withPlayer(s, 0, { currency: 3 });
-    expect(act(s, { type: 'buyBasic', player: 0, cardId: 'silver' }).players[0].life).toBe(22);
+    expect(act(s, { type: 'buyBasic', player: 0, cardId: 'silver' }).players[0].life).toBe(23);
   });
 
   it('Charlemagne: the second creature you attack with cannot be blocked', () => {
@@ -297,15 +297,27 @@ describe('actions', () => {
     expect(rejected(s1, { type: 'playCard', player: 0, iid: trade })).toMatch(/another card/);
   });
 
-  it('Market: look at the top 4 of a pile, bottom some, refresh from it', () => {
+  it('Market: look at the top 5 of any pile, bottom some, then you may refresh', () => {
     let { state: s } = playNew(newGame(), 0, 'market');
-    expect(s.pending.decision?.options).toEqual(['2']); // only tiers at or below your level
+    // Any pile, whatever your shop level.
+    expect(s.pending.decision?.options).toEqual(['2', '3', '4', '5', '6', '7']);
     s = decide(s, { options: ['2'] }).state;
-    const top4 = s.shopPiles[2].slice(0, 4);
-    expect(s.pending.decision?.cards).toEqual(top4);
-    s = decide(s, { cards: [top4[0]!, top4[1]!] }).state;
-    expect(s.players[0].shop).toEqual([top4[2], top4[3], expect.any(Number)]);
-    expect(s.shopPiles[2].slice(-2)).toEqual([top4[0], top4[1]]);
+    const top5 = s.shopPiles[2].slice(0, 5);
+    expect(s.pending.decision?.cards).toEqual(top5);
+    s = decide(s, { cards: [top5[0]!, top5[1]!] }).state;
+    expect(s.shopPiles[2].slice(-2)).toEqual([top5[0], top5[1]]);
+    // A normal refresh, from a pile at or below your shop level, or none.
+    expect(s.pending.decision).toMatchObject({ prompt: 'market.refresh', options: ['no', '2'] });
+    const shop = s.players[0].shop;
+    expect(decide(s, { options: ['no'] }).state.players[0].shop).toEqual(shop);
+    s = decide(s, { options: ['2'] }).state;
+    expect(s.players[0].shop).toEqual(top5.slice(2, 5));
+  });
+
+  it('Market can look at a pile above your shop level', () => {
+    let { state: s } = playNew(newGame(), 0, 'market');
+    s = decide(s, { options: ['7'] }).state;
+    expect(s.pending.decision?.cards).toEqual(s.shopPiles[7].slice(0, 5));
   });
 
   it('Well gains 2 life', () => {

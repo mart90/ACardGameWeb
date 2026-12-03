@@ -125,18 +125,23 @@ export function renderAgentState(input: AgentInput): AgentState {
     }
     const card = view.cards[iid];
     if (card?.counters) facts.push(`${card.counters} counters`);
+    // Imitate in play as a copy of this unit.
+    if (card?.printedId) facts.push(`really ${cardText(card.printedId).name}`);
     const rules = opts.text !== false && text ? `: ${text}` : '';
     return `${name} (${facts.join(', ')})${rules}`;
   };
   const list = (ids: InstanceId[], opts?: { cost?: boolean; text?: boolean }) =>
     ids.length === 0 ? ['  (none)'] : ids.map((iid) => `  - ${describe(iid, opts)}`);
   /** Names with counts: "Silver ×3, Knight". */
-  const tally = (ids: InstanceId[]) => {
-    if (ids.length === 0) return '(empty)';
+  const tallyNames = (names: string[]) => {
+    if (names.length === 0) return '(empty)';
     const counts = new Map<string, number>();
-    for (const iid of ids) counts.set(nameOf(iid), (counts.get(nameOf(iid)) ?? 0) + 1);
+    for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
     return [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(', ');
   };
+  const tally = (ids: InstanceId[]) => tallyNames(ids.map(nameOf));
+  /** Cards by card id (a turn's buys, a finished turn's plays). */
+  const tallyIds = (defIds: string[]) => tallyNames(defIds.map((id) => cardText(id).name));
   const laneText = (o: LaneOutcome) => {
     if (o.prevented) return 'damage prevented';
     if (o.blocked && o.damage > 0) return `blocked, but tramples for ${o.damage}`;
@@ -208,11 +213,19 @@ export function renderAgentState(input: AgentInput): AgentState {
   out('', `## ${names[them]}'s shop`, ...list(theirs.shop, { text: false }));
 
   const turnPlayer = view.players[view.turnPlayer];
-  if (turnPlayer.played.length > 0) {
+  if (turnPlayer.played.length > 0 || turnPlayer.bought.length > 0) {
+    out('', `## This turn, ${view.turnPlayer === me ? 'you' : names[them]}`);
+    if (turnPlayer.played.length > 0) out(`- Played: ${tally(turnPlayer.played)}`);
+    if (turnPlayer.bought.length > 0) out(`- Bought: ${tallyIds(turnPlayer.bought)}`);
+  }
+  // On your turn, what your opponent did on theirs.
+  const theirLast = view.turnPlayer === me ? theirs.lastTurn : null;
+  if (theirLast && (theirLast.played.length > 0 || theirLast.bought.length > 0)) {
     out(
       '',
-      `## Played this turn by ${view.turnPlayer === me ? 'you' : names[them]}`,
-      `  ${tally(turnPlayer.played)}`,
+      `## ${names[them]}'s last turn`,
+      `- Played: ${tallyIds(theirLast.played)}`,
+      `- Bought: ${tallyIds(theirLast.bought)}`,
     );
   }
   if (view.turnEffects.length > 0) {
@@ -233,7 +246,7 @@ export function renderAgentState(input: AgentInput): AgentState {
   const combat = view.combat;
   if (combat) {
     out('', '## Combat lanes (outcome if combat resolved now)');
-    if (combat.attackers.length === 0) out('  (no attacking creatures yet)');
+    if (combat.attackers.length === 0) out('  (no attacking units yet)');
     combat.attackers.forEach((a, i) => {
       const lane = view.derived.lanes.find((l) => l.attacker === a);
       const owner = combat.attacker === me ? 'your' : `${names[them]}'s`;
@@ -256,7 +269,7 @@ export function renderAgentState(input: AgentInput): AgentState {
       );
       if (lane) {
         out(
-          `  → ${laneText(lane)} (power ${lane.power} vs blockers' defense ${lane.blockDefense}; defense ${lane.defense} vs blockers' power ${lane.blockPower})`,
+          `  → ${laneText(lane)} (power ${lane.power} vs blockers' health ${lane.blockDefense}; health ${lane.defense} vs blockers' power ${lane.blockPower})`,
         );
       }
     });

@@ -114,7 +114,7 @@ export function CombatReport({ names }: { names: [string, string] }) {
 
   const laneTotal = report?.outcomes.reduce((n, o) => n + o.damage, 0) ?? 0;
   const total = report?.damage ?? 0;
-  const nameOf = (iid: number) => cardText(report?.defIds[iid] ?? '').name || 'A creature';
+  const nameOf = (iid: number) => cardText(report?.defIds[iid] ?? '').name || 'A unit';
   return (
     <AnimatePresence>
       {report && (
@@ -143,7 +143,7 @@ export function CombatReport({ names }: { names: [string, string] }) {
                     : `${o.damage} damage`}
               </li>
             ))}
-            {report.outcomes.length === 0 && <li>No attacking creatures.</li>}
+            {report.outcomes.length === 0 && <li>No attacking units.</li>}
             {total !== laneTotal && <li>Other effects: {total - laneTotal} damage</li>}
           </ul>
         </motion.button>
@@ -184,7 +184,11 @@ export function Toasts() {
 export function LogDrawer({ viewer, onClose }: { viewer: PlayerId; onClose(): void }) {
   const log = useGame((s) => s.log);
   const end = useRef<HTMLLIElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [log.length]);
+  // A block body: newer browsers return a promise from scrollIntoView, and an effect must
+  // return nothing or a cleanup function.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [log.length]);
   const lines = log.filter((e) => e.text[viewer] !== null);
   return (
     <aside className={styles.drawer} aria-label="Game log">

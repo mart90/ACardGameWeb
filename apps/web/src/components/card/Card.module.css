@@ -76,6 +76,7 @@
   text-align: center;
   font-family: var(--font-display);
   font-weight: 600;
+  /* The normal size; nameSize.ts makes names that would wrap smaller (keep its sizes in step). */
   font-size: 7.8cqw;
   line-height: 1.05;
   letter-spacing: 0.01em;
@@ -180,17 +181,18 @@
   color: var(--color-text-muted);
 }
 
+/* Centred, unless a container sets --card-text-align: left (a crowded hand shows only the left). */
 .text {
   flex: 0 1 auto;
   max-height: 48%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: var(--card-text-align, center);
   padding: 3cqw 3.6cqw;
   border-radius: 2.6cqw;
   background: var(--card-text-panel);
   color: var(--card-text-ink);
-  text-align: center;
+  text-align: var(--card-text-align, center);
   font-size: 5.6cqw;
   line-height: 1.22;
   overflow: hidden;
@@ -267,13 +269,28 @@
   );
 }
 
+/*
+ * Health is a drop: a circle with one square corner, turned so the corner points up. Its outline
+ * and buff rings (box-shadows) follow the shape. The number is turned back upright, and the
+ * highlight sits top-left on screen (straight up before the turn).
+ */
 .defense {
+  width: 14cqw;
+  height: 14cqw;
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  /* Down a little, so the tip clears the rules text. */
+  translate: 0 1.2cqw;
   background: radial-gradient(
-    circle at 35% 30%,
+    circle at 50% 22%,
     color-mix(in oklab, var(--stat-defense) 85%, white),
     color-mix(in oklab, var(--stat-defense) 70%, black) 50%,
     color-mix(in oklab, var(--stat-defense) 35%, black)
   );
+}
+
+.defense span {
+  rotate: 45deg;
 }
 
 /* Changed values: coloured number plus a coloured ring, so it reads on any badge colour. */
@@ -365,18 +382,15 @@
     0 0 8cqw color-mix(in oklab, var(--color-selected) 70%, transparent);
 }
 
-.targetable .frame {
-  animation: target-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes target-pulse {
-  50% {
-    box-shadow:
-      inset 0 0 0 1.3cqw var(--tc),
-      inset 0 0 0 2cqw rgb(0 0 0 / 0.35),
-      0 0 0 1.4cqw var(--color-targetable),
-      0 0 8cqw var(--color-targetable);
-  }
+/* Steady, not pulsing. Kept while hovered (the hover shadow would otherwise replace it). */
+.targetable .frame,
+.targetable:hover .frame,
+.targetable:focus-visible .frame {
+  box-shadow:
+    inset 0 0 0 1.3cqw var(--tc),
+    inset 0 0 0 2cqw rgb(0 0 0 / 0.35),
+    0 0 0 1.4cqw var(--color-targetable),
+    0 0 8cqw var(--color-targetable);
 }
 
 .dimmed {

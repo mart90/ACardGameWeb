@@ -11,7 +11,7 @@ const TYPE_LABELS: Record<CardType, string> = {
   currency: 'Currency',
   action: 'Actions',
   leader: 'Leaders',
-  creature: 'Creatures',
+  creature: 'Units',
   support: 'Supports',
 };
 type CostFilter = 'all' | 'basic' | 2 | 3 | 4 | 5 | 6 | 7;

@@ -192,12 +192,23 @@ describe('creatures', () => {
     expect(s.players[0].discard).toEqual([ids[1]]);
   });
 
-  it('Tree of life gains 3 life when it blocks, and can block flyers', () => {
+  it('Storyteller has +2/+2 for each legendary unit you have in play', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'storyteller', as: 'st' },
+      { p: 0, card: 'dragon' },
+      { p: 0, card: 'pegasus' },
+      // The opponent's legendary units don't count.
+      { p: 1, card: 'tree-of-life', target: 0 },
+    ]);
+    expect([powerOf(s, named.st!), defenseOf(s, named.st!)]).toEqual([5, 5]);
+  });
+
+  it("Tree of life gains life equal to the blocked unit's power, and can block flyers", () => {
     const { state: s } = playCombat(newGame(), [
       { p: 0, card: 'dragon' },
       { p: 1, card: 'tree-of-life', target: 0 },
     ]);
-    expect(s.players[1].life).toBe(23);
+    expect(s.players[1].life).toBe(26); // Dragon has 6 power.
     expect(laneOutcome(s, s.combat!.attackers[0]!).blocked).toBe(true);
   });
 
@@ -237,12 +248,25 @@ describe('supports', () => {
     expect(powerOf(s, named.c!)).toBe(15);
   });
 
-  it('Lifelink gains life equal to the creature power at end of combat', () => {
+  it('Lifelink gains life equal to the creature power just before combat resolves', () => {
     const { state: s } = playCombat(newGame(), [
       { p: 0, card: 'knight', as: 'k' },
       { p: 0, card: 'lifelink', target: 'k' },
     ]);
     expect(resolveCombat(s).state.players[0].life).toBe(24);
+  });
+
+  it('Lifelink life comes before combat damage, so it can save the defender', () => {
+    const { state: s } = playCombat(newGame(), [
+      { p: 0, card: 'knight' }, // 4 power, unblocked
+      { p: 0, card: 'horseman', as: 'h' },
+      { p: 1, card: 'swordsman', target: 'h', as: 'sw' }, // 2 power
+      { p: 1, card: 'lifelink', target: 'sw' },
+    ]);
+    s.players[1].life = 3;
+    const after = resolveCombat(s).state;
+    expect(after.status.kind).toBe('playing');
+    expect(after.players[1].life).toBe(1); // 3 + 2 - 4
   });
 
   it('Blacksmith gives your creatures +1 power', () => {
@@ -331,25 +355,92 @@ describe('supports', () => {
     expect(after.players[1].life).toBe(16);
   });
 
-  it('Copy becomes a token copy of a friendly attacker, gone after combat', () => {
+  it('Vigilance returns the creature after end-of-combat effects: Archer still deals damage', () => {
     const { state: s, named } = playCombat(newGame(), [
-      { p: 0, card: 'knight', as: 'k' },
-      { p: 0, card: 'copy', decide: { cards: ['k'] } },
+      { p: 0, card: 'archer', as: 'a' },
+      { p: 0, card: 'vigilance', target: 'a' },
     ]);
-    expect(s.combat!.attackers).toHaveLength(2);
-    const token = s.combat!.attackers[1]!;
-    expect(s.cards[token]).toMatchObject({ defId: 'knight', token: true });
     const after = resolveCombat(s).state;
-    expect(after.players[1].life).toBe(12);
-    expect(after.cards[token]).toBeUndefined();
-    expect(after.players[0].played).toContain(named.k);
+    // 3 power (1 + 2): 3 combat damage, then 3 more from Archer at the end of combat.
+    expect(after.players[1].life).toBe(14);
+    expect(after.players[0].hand).toContain(named.a);
     expectCardsConserved(after);
   });
 
-  it('Copy is attacker-only', () => {
-    const { state: s } = playCombat(newGame(), [{ p: 0, card: 'knight' }]);
-    const [s1, copy] = give(s, 1, 'copy');
-    expect(rejected(s1, { type: 'playCard', player: 1, iid: copy })).toMatch(/Only the attacker/);
+  it('Imitate attacks as a copy of a unit, then is Imitate again after combat', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'knight', as: 'k' },
+      { p: 0, card: 'inspiration', target: 'k' },
+      { p: 0, card: 'copy', as: 'im', decide: { cards: ['k'] } },
+    ]);
+    const im = named.im!;
+    expect(s.combat!.attackers).toEqual([named.k, im]);
+    expect(s.cards[im]).toMatchObject({ defId: 'knight', printedId: 'copy' });
+    // Only the unit itself is copied, not what's attached to it.
+    expect([powerOf(s, im), defenseOf(s, im)]).toEqual([4, 3]);
+    const after = resolveCombat(s).state;
+    expect(after.players[1].life).toBe(20 - 7 - 4);
+    expect(after.players[0].played).toContain(im);
+    expect(after.cards[im]).toEqual({ iid: im, defId: 'copy', owner: 0 });
+    expectCardsConserved(after);
+  });
+
+  it("Imitate can copy an enemy unit, and the copy's play effect happens", () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'knight' },
+      { p: 1, card: 'crossbowman', target: 0, as: 'cb' },
+      { p: 0, card: 'copy', as: 'im', decide: { cards: ['cb'] } },
+    ]);
+    expect(s.combat!.attackers).toContain(named.im);
+    // Crossbowman deals 2 when it attacks: the blocking one didn't, the attacking copy did.
+    expect(s.players[1].life).toBe(18);
+  });
+
+  it('the defender blocks with Imitate: first the unit to copy, then the attacker', () => {
+    let { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'knight', as: 'k' },
+      { p: 0, card: 'swordsman', as: 'sw' },
+    ]);
+    const [s1, im] = give(s, 1, 'copy');
+    s = act(s1, { type: 'playCard', player: 1, iid: im });
+    expect(s.pending.decision).toMatchObject({ prompt: 'copy.copy' });
+    s = decide(s, { cards: [named.k!] }).state;
+    expect(s.pending.decision).toMatchObject({
+      prompt: 'copy.block',
+      cards: [named.k, named.sw],
+    });
+    s = decide(s, { cards: [named.sw!] }).state;
+    expect(s.combat!.blockers[named.sw!]).toEqual([im]);
+    expect(laneOutcome(s, named.sw!).blocked).toBe(true);
+    const after = resolveCombat(s).state;
+    expect(after.players[1].discard).toContain(im);
+    expect(after.cards[im]!.defId).toBe('copy');
+    expectCardsConserved(after);
+  });
+
+  it("the defender can't play Imitate when no copy could block", () => {
+    // Assassin can't block, so a copy of it couldn't either.
+    const { state: s } = playCombat(newGame(), [{ p: 0, card: 'assassin' }]);
+    const [s1, im] = give(s, 1, 'copy');
+    expect(rejected(s1, { type: 'playCard', player: 1, iid: im })).toMatch(/no unit to copy/);
+  });
+
+  it('Rout returns Imitate to hand as Imitate', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'knight', as: 'k' },
+      { p: 0, card: 'copy', as: 'im', decide: { cards: ['k'] } },
+      { p: 1, card: 'rout', decide: { cards: ['im'] } },
+    ]);
+    expect(s.players[0].hand).toContain(named.im);
+    expect(s.cards[named.im!]!.defId).toBe('copy');
+  });
+
+  it('Scorpion is ranged: it can block flying units', () => {
+    const { state: s } = playCombat(newGame(), [
+      { p: 0, card: 'falcon', decide: { options: ['no'] } },
+      { p: 1, card: 'scorpion', target: 0 },
+    ]);
+    expect(s.combat!.blockers[s.combat!.attackers[0]!]).toHaveLength(1);
   });
 
   it('Volley gives enemy creatures -1 defense, killing 1-defense ones', () => {

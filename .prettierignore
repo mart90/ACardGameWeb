@@ -4,3 +4,4 @@ coverage
 *.tsbuildinfo
 .tsc-out
 package-lock.json
+apps/server/data

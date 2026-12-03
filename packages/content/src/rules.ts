@@ -38,7 +38,7 @@ Do any of these, as often as you like, in any order:
   pile you choose, at or below your shop level. The first refresh each turn is free; after that,
   each costs ${r.paidRefresh.currency} currency or ${r.paidRefresh.life} life.
 - **Upgrade your shop** one level, for (${r.upgradeCostBase} + current level) currency. Maximum level ${r.maxShopLevel}.
-- **Attack**, once per turn, by playing a creature (or a permanent support) to start combat.
+- **Attack**, once per turn, by playing a unit (or a permanent support) to start combat.
 - **End your turn**: the cards you played go to your discard pile, then you draw ${r.drawPerTurn} (the
   starting player draws ${r.firstTurnDraw} after the very first turn). Unspent currency is lost.
 
@@ -56,28 +56,28 @@ empty, you draw nothing.
 - **Currency** and **Action** cards: play outside combat, on your turn.
 - **Leader**: play outside combat; it replaces your current leader (the old one is removed from
   the game). Leaders have lasting effects.
-- **Creature**: has power and defense. Playing one on your turn outside combat starts combat.
+- **Unit**: has power and health. Playing one on your turn outside combat starts combat.
 - **Support**: *instant* (resolves and is gone), *permanent* (stays in play until combat ends;
-  can start combat) or *attached* (attaches to a creature and leaves with it).
+  can start combat) or *attached* (attaches to a unit and leaves with it).
 
 ## Combat
 
-1. The attacker starts combat by playing a creature or a permanent support. The other player is
+1. The attacker starts combat by playing a unit or a permanent support. The other player is
    the defender. Combat can be started once per turn.
-2. Players then take turns: on your turn in combat, play a creature or a support from your hand,
+2. Players then take turns: on your turn in combat, play a unit or a support from your hand,
    or **pass**. The defender plays from their hand during the attacker's turn, so cards kept in
    hand are your defense. When both players pass in a row, combat resolves.
-   - The attacker's creatures are attacking creatures.
-   - Each of the defender's creatures blocks one attacking creature. Several can block the same
+   - The attacker's units are attacking units.
+   - Each of the defender's units blocks one attacking unit. Several can block the same
      one.
    - Currency, Action and Leader cards can't be played during combat.
-3. A creature whose defense drops to 0 is removed at once, with its attached supports.
-4. **Resolution**, for each attacking creature, with its blockers' power and defense added up
-   (a creature's power is all its modifiers added up, and never less than 0):
-   - It is **blocked** if its power is less than the blockers' total defense, **or** its
-     defense is at most the blockers' total power.
+3. A unit whose health drops to 0 is removed at once, with its attached supports.
+4. **Resolution**, for each attacking unit, with its blockers' power and health added up
+   (a unit's power is all its modifiers added up, and never less than 0):
+   - It is **blocked** if its power is less than the blockers' total health, **or** its
+     health is at most the blockers' total power.
    - If it isn't blocked, it deals damage equal to its power to the defender.
-   - Creatures don't damage each other: blocking only decides whether damage gets through.
+   - Units don't damage each other: blocking only decides whether damage gets through.
 5. Afterwards, all of the attacker's combat cards count as played this turn, and the defender's
    go to their discard pile. Combat effects end. The attacker's turn continues, but they can't
    attack again.

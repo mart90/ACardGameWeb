@@ -6,11 +6,18 @@
  *   GET  /api/seat/state?since=V          the game now, with log lines after version V
  *   GET  /api/seat/wait?since=V&timeout=S  waits (up to S seconds) until it's your move or the
  *                                         game ends, then answers like /state
- *   POST /api/seat/act {version, choice}   plays a numbered choice (a list for decisions)
+ *   POST /api/seat/act?since=V {code, choice}
+ *                                         plays a numbered choice (a list for decisions),
+ *                                         answering the state with that code
  *   GET  /api/seat/log                    the whole log, as this seat saw it
  *   GET  /api/rules                       the rules
  *   GET  /api/cards?name=N                one card's text (or every card, without a name)
+ *
+ * Each state carries a code that a move must quote. Codes are random, so a move can only answer a
+ * state the agent has actually read: a second move sent before reading the state the first one
+ * produced can't know that state's code, and is refused.
  */
+import { createHmac, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describeCard, findCards, RULES_TEXT } from '@acg/content';
 import { CARD_LIBRARY, type PlayerId } from '@acg/engine';
@@ -26,9 +33,24 @@ export interface AgentApiOptions {
   sendJson(res: ServerResponse, status: number, body: unknown): void;
 }
 
-export function agentState(room: Room, seat: PlayerId, since: number): AgentState {
+/** A state as the seat API sends it: the agent's text, and the code a move must quote. */
+export type SeatState = AgentState & { code: string };
+
+// Codes are derived from a secret made at startup, so nothing needs storing. After a restart the
+// codes change, and the next move is refused once with the current state.
+const SECRET = randomBytes(32);
+
+/** The code of a seat's state at a version: unguessable without having been shown it. */
+export function stateCode(room: Room, seat: PlayerId, version = room.version): string {
+  return createHmac('sha256', SECRET)
+    .update(`${room.record.room}/${seat}/${version}`)
+    .digest('base64url')
+    .slice(0, 8);
+}
+
+export function agentState(room: Room, seat: PlayerId, since: number): SeatState {
   const { view, legal, version } = room.snapshot(seat);
-  return renderAgentState({
+  const state = renderAgentState({
     view,
     legal,
     version,
@@ -36,6 +58,7 @@ export function agentState(room: Room, seat: PlayerId, since: number): AgentStat
     log: room.logSince(seat, since),
     previewLanes: (action) => room.previewLanes(seat, action),
   });
+  return { ...state, code: stateCode(room, seat, version) };
 }
 
 /** Handles `/api/seat/*`, `/api/rules` and `/api/cards`. Returns false for other paths. */
@@ -103,39 +126,39 @@ export function handleAgentRequest(
   } else if (req.method === 'POST' && url.pathname === '/api/seat/act') {
     void options.readBody(req).then(
       (raw) => {
-        let body: { version?: unknown; choice?: unknown };
+        const usage = 'Send JSON: {"code": "<code from the state>", "choice": N}';
+        let body: { code?: unknown; choice?: unknown };
         try {
           body = JSON.parse(raw) as typeof body;
         } catch {
-          return sendJson(res, 400, { error: 'Send JSON: {"version": V, "choice": N}' });
+          return sendJson(res, 400, { error: usage });
         }
-        const version = Number(body.version);
-        const choice = body.choice;
+        const { code, choice } = body;
         const valid =
-          Number.isInteger(version) &&
+          typeof code === 'string' &&
           (typeof choice === 'number' ||
             (Array.isArray(choice) && choice.every((n) => typeof n === 'number')));
-        if (!valid) return sendJson(res, 400, { error: 'Send JSON: {"version": V, "choice": N}' });
-        if (version !== room.version) {
+        if (!valid) return sendJson(res, 400, { error: usage });
+        if (code !== stateCode(room, seat)) {
           return sendJson(res, 409, {
-            error: 'The game has moved on since that state; look at the new state first',
-            state: agentState(room, seat, version),
+            error: "That code isn't the current state's: look at the new state first",
+            state: agentState(room, seat, since),
           });
         }
-        const { view, legal } = room.snapshot(seat);
+        const { view, legal, version } = room.snapshot(seat);
         const action = actionForChoice(view, legal, choice as number | number[]);
         if (typeof action === 'string') {
-          return sendJson(res, 422, { error: action, state: agentState(room, seat, version) });
+          return sendJson(res, 422, { error: action, state: agentState(room, seat, since) });
         }
         const result = room.act(seat, action, version);
         if (!result.ok) {
           return sendJson(res, 422, {
             error: result.error,
-            state: agentState(room, seat, version),
+            state: agentState(room, seat, since),
           });
         }
         options.onChange(room);
-        sendJson(res, 200, agentState(room, seat, version));
+        sendJson(res, 200, agentState(room, seat, since));
       },
       () => sendJson(res, 400, { error: 'Bad request' }),
     );

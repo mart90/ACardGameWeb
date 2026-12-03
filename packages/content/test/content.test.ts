@@ -25,7 +25,7 @@ describe('card text', () => {
 
 describe('type line', () => {
   it.each([
-    ['dragon', 'Creature — Legendary Flying'],
+    ['dragon', 'Unit — Legendary Flying'],
     ['rage', 'Support — Attached'],
     ['wall', 'Support — Permanent'],
     ['well', 'Action'],

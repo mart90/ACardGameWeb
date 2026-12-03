@@ -45,14 +45,14 @@ describe('Card', () => {
   it('describes itself for screen readers', () => {
     render(<Card cardId="knight" />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
-      'Knight. cost 5. Creature — Cavalry. 4 power, 3 defense',
+      'Knight. cost 5. Unit — Cavalry. 4 power, 3 health',
     );
   });
 
   it('marks changed stats and a reduced cost', () => {
     render(<Card cardId="knight" power={6} defense={1} cost={3} />);
     const label = screen.getByRole('img').getAttribute('aria-label');
-    expect(label).toContain('6 power, 1 defense');
+    expect(label).toContain('6 power, 1 health');
     expect(label).toContain('cost 3');
     expect(screen.getByText('6').parentElement!.className).toMatch(/buffed/);
     expect(screen.getByText('1').parentElement!.className).toMatch(/debuffed/);

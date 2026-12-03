@@ -71,7 +71,7 @@ export const LEADERS: Record<string, Ability> = {
 
   'thomas-aquinas': {
     onCardBought(ctx, me, _bought, by) {
-      if (by === ownerOf(ctx.s, me)) gainLife(ctx, by, 2, me);
+      if (by === ownerOf(ctx.s, me)) gainLife(ctx, by, 3, me);
     },
   },
 

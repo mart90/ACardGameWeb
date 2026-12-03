@@ -60,6 +60,8 @@ function cardsIn(e: GameEvent): InstanceId[] {
       return e.source === undefined ? [] : [e.source];
     case 'blockDeclared':
       return [e.blocker, e.attacker];
+    case 'enteredAsCopy':
+      return [e.iid, e.of];
     case 'supportAttached':
       return [e.support, e.creature];
     case 'laneResolved':
@@ -98,6 +100,9 @@ function shownDuring(events: GameEvent[], viewer: PlayerId): Set<InstanceId> {
       shown.add(e.iid);
     }
     if (e.type === 'cardsDiscarded') for (const iid of e.iids) shown.add(iid);
+    // A played card is shown to both players, even if it's shuffled away in the same step (an
+    // instant support in the discard pile, reshuffled by its own draw).
+    if (e.type === 'cardPlayed') shown.add(e.iid);
   }
   return shown;
 }

@@ -195,7 +195,15 @@ export const CREATURES: Record<string, Ability> = {
     handlers: { discard: discardFromBattlefield },
   },
 
+  // +2/+2 for each legendary unit you have in play (computed live).
   storyteller: {
+    statMod(s, me, c) {
+      if (c !== me) return null;
+      const n = creaturesInPlay(s, ownerOf(s, me)).filter((x) =>
+        subtypesOf(s, x).includes('legendary'),
+      ).length;
+      return n > 0 ? { power: 2 * n, defense: 2 * n } : null;
+    },
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
@@ -219,9 +227,13 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
+  // When it blocks, gain life equal to the blocked unit's power at that moment.
   'tree-of-life': {
     onPlay(ctx, me, p) {
-      if (ctx.s.combat?.defender === p) gainLife(ctx, p, 3, me);
+      const combat = ctx.s.combat;
+      if (combat?.defender !== p) return;
+      const blocked = combat.attackers.find((a) => combat.blockers[a]!.includes(me));
+      if (blocked !== undefined) gainLife(ctx, p, powerOf(ctx.s, blocked), me);
     },
   },
 

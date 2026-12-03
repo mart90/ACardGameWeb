@@ -57,9 +57,9 @@ export interface Ability {
   onCardPlayed?(ctx: Ctx, self: InstanceId, played: InstanceId, by: PlayerId): void;
   onCardBought?(ctx: Ctx, self: InstanceId, bought: InstanceId, by: PlayerId): void;
   onCombatStart?(ctx: Ctx, self: InstanceId): void;
-  /** Just before combat resolves (Julius Caesar). */
+  /** Just before combat resolves (Julius Caesar, Lifelink). */
   beforeResolution?(ctx: Ctx, self: InstanceId): void;
-  /** After lanes resolve, before cleanup (Archer, Lifelink, Vigilance, Wololo, …). */
+  /** After lanes resolve, before cleanup (Archer, Vigilance, Wololo, …). */
   onCombatEnd?(ctx: Ctx, self: InstanceId): void;
 
   /** Continuations for decisions and queued work, registered as "<cardId>:<name>". */

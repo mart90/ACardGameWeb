@@ -8,35 +8,111 @@ import battlefield from './Battlefield.module.css';
 import { GameCard } from './GameCard';
 import styles from './Overlays.module.css';
 
-/**
- * The prompt of a decision answered on the board, shown in the battlefield header: what to
- * choose, how many are picked, and option buttons for choices that aren't cards.
- */
-export function DecisionPrompt({ picker }: { picker: NonNullable<Picker> }) {
+/** Option buttons for a decision whose choices aren't cards. */
+function OptionButtons({ picker }: { picker: NonNullable<Picker> }) {
   const d = picker.decision;
+  if (d.kind !== 'options') return null;
+  return (
+    <span className={battlefield.promptOptions}>
+      {d.options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          className={battlefield.promptOption}
+          aria-pressed={picker.picked.includes(o)}
+          onClick={() => picker.toggle(o)}
+        >
+          {optionLabel(d.prompt, o)}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** "Click cards in your hand.", or null when the choice isn't between cards. */
+function whereText(picker: NonNullable<Picker>): string | null {
+  if (picker.decision.kind !== 'cards' || picker.where.length === 0) return null;
+  return `${picker.instant ? 'Click a card' : 'Click cards'} in ${picker.where.join(' or ')}.`;
+}
+
+/** "Choose 1–3 · 2 selected", or null when a click answers. */
+function countText(picker: NonNullable<Picker>): string | null {
+  const d = picker.decision;
+  if (d.kind !== 'cards' || picker.instant) return null;
   const range = d.min === d.max ? `${d.min}` : `${d.min}–${d.max}`;
+  return `Choose ${range} · ${picker.picked.length} selected`;
+}
+
+/**
+ * A decision answered on the board, front and centre over the battlefield: what to choose, where
+ * the cards are, the options or a Confirm button. It can be hidden to see the board beneath it;
+ * the battlefield header then keeps a compact version (DecisionPrompt) with a Show button.
+ */
+export function DecisionBanner({
+  picker,
+  onHide,
+}: {
+  picker: NonNullable<Picker>;
+  onHide: () => void;
+}) {
+  const d = picker.decision;
+  const count = countText(picker);
+  const where = whereText(picker);
+  return (
+    <div className={battlefield.bannerWrap}>
+      <section className={battlefield.banner} aria-label="Your choice">
+        <div className={battlefield.bannerHead}>
+          <span className={battlefield.bannerTitle}>Your choice</span>
+          <button
+            type="button"
+            className={battlefield.bannerHide}
+            onClick={onHide}
+            title="Hide this to see the board (the header keeps it)"
+          >
+            Hide
+          </button>
+        </div>
+        <p className={battlefield.bannerText}>{promptText(d.prompt)}</p>
+        {(where || count) && (
+          <p className={battlefield.bannerHint}>{[where, count].filter(Boolean).join(' ')}</p>
+        )}
+        <OptionButtons picker={picker} />
+        {!picker.instant && (
+          <button
+            type="button"
+            className={battlefield.bannerConfirm}
+            disabled={!picker.main.action}
+            onClick={picker.main.action}
+          >
+            {picker.main.label}
+          </button>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/**
+ * A decision in the battlefield header: the prompt for cards picked where they are on screen, or
+ * a hidden banner's prompt with a button to show it again.
+ */
+export function DecisionPrompt({
+  picker,
+  onShow,
+}: {
+  picker: NonNullable<Picker>;
+  onShow?: () => void;
+}) {
+  const hint = [whereText(picker), countText(picker)].filter(Boolean).join(' ');
   return (
     <div className={battlefield.prompt} role="status">
-      <span className={battlefield.promptText}>{promptText(d.prompt)}</span>
-      {d.kind === 'cards' && !picker.instant && (
-        <span className={battlefield.promptCount}>
-          Choose {range} · {picker.picked.length} selected
-        </span>
-      )}
-      {d.kind === 'options' && (
-        <span className={battlefield.promptOptions}>
-          {d.options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              className={battlefield.promptOption}
-              aria-pressed={picker.picked.includes(o)}
-              onClick={() => picker.toggle(o)}
-            >
-              {optionLabel(d.prompt, o)}
-            </button>
-          ))}
-        </span>
+      <span className={battlefield.promptText}>{promptText(picker.decision.prompt)}</span>
+      {hint && <span className={battlefield.promptCount}>{hint}</span>}
+      <OptionButtons picker={picker} />
+      {onShow && (
+        <button type="button" className={battlefield.promptOption} onClick={onShow}>
+          Show
+        </button>
       )}
     </div>
   );

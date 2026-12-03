@@ -1,11 +1,12 @@
-import { cardText } from '@acg/content';
-import type { InstanceId, LaneOutcome } from '@acg/engine';
+import type { GameView, InstanceId, LaneOutcome } from '@acg/engine';
 import { useRef, useState, type ReactNode } from 'react';
+import { cardText } from '@acg/content';
+import { Card } from '../../components/card/Card';
 import type { Helpers } from '../hooks';
 import { usePicker } from '../picking';
 import { selectNames, useGame } from '../store';
 import styles from './Battlefield.module.css';
-import { DecisionPrompt } from './DecisionDialog';
+import { DecisionBanner, DecisionPrompt } from './DecisionDialog';
 import { GameCard } from './GameCard';
 
 function outcomeText(o: LaneOutcome): { text: string; tone: 'blocked' | 'damage' | 'none' } {
@@ -26,11 +27,25 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
   const selected = useGame((s) => s.selected);
   const previewLanes = useGame((s) => s.previewLanes);
   const dispatch = useGame((s) => s.dispatch);
-  const [preview, setPreview] = useState<LaneOutcome[] | null>(null);
+  // Lane outcomes if the selected card were played on the hovered target, for the view they were
+  // made from. Once the view changes (the card was played, or anything else happened) the
+  // preview no longer applies: playing the card doesn't always end the hover, since the card is
+  // no longer a target.
+  const [hovered, setPreview] = useState<{ view: GameView; lanes: LaneOutcome[] } | null>(null);
   // The target being hovered: an answer for one that's no longer hovered is ignored.
   const hovering = useRef<InstanceId | null>(null);
   const picker = usePicker(h);
   const combat = view.combat;
+  // A choice between options is made in a banner over the battlefield. It can be hidden to see
+  // the board; a new decision shows it again. Cards already on screen are picked where they are,
+  // with only the header's prompt.
+  const inBanner = picker?.decision.kind === 'options';
+  const decisionKey = picker ? `${picker.decision.source}/${picker.decision.prompt}` : null;
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
+  const bannerHidden = decisionKey !== null && hiddenFor === decisionKey;
+  const banner = picker && inBanner && !bannerHidden && (
+    <DecisionBanner picker={picker} onHide={() => setHiddenFor(decisionKey)} />
+  );
 
   // Targeting: which battlefield cards the selected hand card can be played on.
   const targetPlays =
@@ -51,7 +66,7 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
             hovering.current = on ? iid : null;
             if (!on) return setPreview(null);
             void previewLanes(play).then((lanes) => {
-              if (hovering.current === iid) setPreview(lanes);
+              if (hovering.current === iid) setPreview(lanes ? { view, lanes } : null);
             });
           }
         : undefined,
@@ -62,8 +77,8 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
 
   const header = (
     <div className={styles.head}>
-      {picker ? (
-        <DecisionPrompt picker={picker} />
+      {picker && (!inBanner || bannerHidden) ? (
+        <DecisionPrompt picker={picker} onShow={inBanner ? () => setHiddenFor(null) : undefined} />
       ) : (
         <span className={styles.turnInfo}>
           <strong>{names[view.turnPlayer]}</strong>&apos;s turn · round{' '}
@@ -78,36 +93,46 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
   );
 
   if (!combat) {
+    const myTurn = view.turnPlayer === me;
     const turnPlayer = view.players[view.turnPlayer];
+    // On your turn, what your opponent did on theirs.
+    const theirLast = myTurn ? view.players[them].lastTurn : null;
     return (
       <section className={styles.field} aria-label="Battlefield">
         {header}
         <div className={styles.idle}>
-          <p className={styles.idleTitle}>
-            {view.turnPlayer === me ? 'Your turn' : "Opponent's turn"}
-          </p>
+          <p className={styles.idleTitle}>{myTurn ? 'Your turn' : `${names[them]}'s turn`}</p>
           <p className={styles.idleHint}>
-            {view.players[me].attackedThisTurn
-              ? 'You have attacked this turn. Keep buying, or end your turn.'
-              : 'Play a creature or a permanent support to attack. Buy and play cards in any order.'}
+            {!myTurn
+              ? `${names[them]} is playing their turn.`
+              : view.players[me].attackedThisTurn
+                ? 'You have attacked this turn. Keep buying, or end your turn.'
+                : 'Play a unit or a permanent support to attack. Buy and play cards in any order.'}
           </p>
-          {turnPlayer.played.length > 0 && (
-            <div className={styles.played}>
-              <span className={styles.label}>Played this turn</span>
-              <div className={styles.row}>
-                {turnPlayer.played.map((iid) => (
-                  <GameCard key={iid} view={view} iid={iid} size="xs" />
-                ))}
-              </div>
-            </div>
+          <TurnCards
+            label="This turn"
+            played={turnPlayer.played.map((iid) => (
+              <GameCard key={iid} view={view} iid={iid} size="xs" />
+            ))}
+            bought={turnPlayer.bought}
+          />
+          {theirLast && (
+            <TurnCards
+              label={`${names[them]}'s last turn`}
+              played={theirLast.played.map((id, i) => (
+                <NamedCard key={`${i}-${id}`} id={id} />
+              ))}
+              bought={theirLast.bought}
+            />
           )}
         </div>
+        {banner}
       </section>
     );
   }
 
   const iAttack = combat.attacker === me;
-  const lanes = preview ?? view.derived.lanes;
+  const preview = hovered?.view === view && selected !== null ? hovered.lanes : null;
   const supportsOf = (p: 0 | 1) =>
     view.players[p].battlefield.filter(
       (iid) =>
@@ -117,10 +142,24 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
         !Object.values(combat.attachments).some((a) => a.includes(iid)),
     );
 
+  // A creature with its attached supports behind it: each shows its header above the creature,
+  // and comes to the front while hovered.
   const creatureStack = (iid: InstanceId) => (
     <div key={iid} className={styles.stack}>
-      <GameCard {...cardProps(iid)} />
-      <Attachments h={h} host={iid} cardProps={cardProps} />
+      {(combat.attachments[iid] ?? []).map((a) => (
+        <div key={a} className={styles.attached}>
+          <GameCard {...cardProps(a)} />
+        </div>
+      ))}
+      <div className={styles.host}>
+        <GameCard {...cardProps(iid)} />
+      </div>
+      {view.derived.creatures[iid]?.unblockable && <span className={styles.flag}>Unblockable</span>}
+      {view.cards[iid]?.printedId && (
+        <span className={styles.flag} title="A copy of this unit until it leaves play">
+          {cardText(view.cards[iid].printedId).name}
+        </span>
+      )}
     </div>
   );
 
@@ -134,29 +173,34 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
         </div>
         <div className={styles.lanes}>
           {combat.attackers.length === 0 && (
-            <p className={styles.noAttackers}>No attacking creatures yet.</p>
+            <p className={styles.noAttackers}>No attacking units yet.</p>
           )}
           {combat.attackers.map((attacker) => {
             const blockers = combat.blockers[attacker] ?? [];
-            const outcome = lanes.find((l) => l.attacker === attacker);
+            const outcome =
+              preview?.find((l) => l.attacker === attacker) ??
+              view.derived.lanes.find((l) => l.attacker === attacker);
             const live = outcome ? outcomeText(outcome) : null;
             const top = iAttack ? blockers : [attacker];
             const bottom = iAttack ? [attacker] : blockers;
             return (
               <div key={attacker} className={styles.lane}>
                 <div className={styles.side}>{top.map(creatureStack)}</div>
-                {live && (
+                {/* The middle row is always there, so each side stays on its own row. */}
+                {live ? (
                   <div
                     className={`${styles.outcome} ${styles[live.tone]} ${preview ? styles.previewing : ''}`}
                     title={
                       outcome
-                        ? `Power ${outcome.power} vs blockers' defense ${outcome.blockDefense}; defense ${outcome.defense} vs blockers' power ${outcome.blockPower}`
+                        ? `Power ${outcome.power} vs blockers' health ${outcome.blockDefense}; health ${outcome.defense} vs blockers' power ${outcome.blockPower}`
                         : undefined
                     }
                   >
                     {preview && '→ '}
                     {live.text}
                   </div>
+                ) : (
+                  <div />
                 )}
                 <div className={styles.side}>{bottom.map(creatureStack)}</div>
               </div>
@@ -164,11 +208,61 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
           })}
         </div>
       </div>
+      {banner}
     </section>
   );
 }
 
 type CardPropsFn = (iid: InstanceId) => Parameters<typeof GameCard>[0];
+
+/** A card shown by name (it may since have moved somewhere hidden): hover to inspect. */
+function NamedCard({ id }: { id: string }) {
+  const hover = useGame((s) => s.hover);
+  return (
+    <Card
+      cardId={id}
+      size="xs"
+      onPointerEnter={() => hover({ defId: id })}
+      onPointerLeave={() => hover(null)}
+    />
+  );
+}
+
+/** A turn's plays and buys, side by side. Nothing when there are neither. */
+function TurnCards({
+  label,
+  played,
+  bought,
+}: {
+  label: string;
+  played: ReactNode[];
+  bought: string[];
+}) {
+  if (played.length === 0 && bought.length === 0) return null;
+  return (
+    <section className={styles.turnCards} aria-label={label}>
+      <span className={styles.turnLabel}>{label}</span>
+      <div className={styles.turnGroups}>
+        {played.length > 0 && (
+          <div>
+            <span className={styles.label}>Played</span>
+            <div className={styles.row}>{played}</div>
+          </div>
+        )}
+        {bought.length > 0 && (
+          <div>
+            <span className={styles.label}>Bought</span>
+            <div className={styles.row}>
+              {bought.map((id, i) => (
+                <NamedCard key={`${i}-${id}`} id={id} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function SupportRow({
   ids,
@@ -190,43 +284,5 @@ function SupportRow({
         ))}
       </div>
     </div>
-  );
-}
-
-/** Supports attached to a creature, as compact chips (hover to inspect). */
-function Attachments({
-  h,
-  host,
-  cardProps,
-}: {
-  h: Helpers;
-  host: InstanceId;
-  cardProps: CardPropsFn;
-}) {
-  const hover = useGame((s) => s.hover);
-  const attached = h.view.combat?.attachments[host] ?? [];
-  const unblockable = h.view.derived.creatures[host]?.unblockable;
-  if (attached.length === 0 && !unblockable) return null;
-  return (
-    <ul className={styles.attachments}>
-      {unblockable && <li className={styles.flag}>Unblockable</li>}
-      {attached.map((iid) => {
-        const defId = h.defIdOf(iid);
-        const props = cardProps(iid);
-        return (
-          <li key={iid}>
-            <button
-              type="button"
-              className={`${styles.chip} ${props.targetable ? styles.chipTarget : ''} ${props.selected ? styles.chipSelected : ''}`}
-              onPointerEnter={() => defId && hover({ defId, iid })}
-              onPointerLeave={() => hover(null)}
-              onClick={props.onClick}
-            >
-              {defId ? cardText(defId).name : 'Support'}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

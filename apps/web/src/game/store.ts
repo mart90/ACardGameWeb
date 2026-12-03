@@ -10,6 +10,7 @@ import {
   type InstanceId,
   type LaneOutcome,
   type PlayerId,
+  type PlayerState,
   type Tier,
 } from '@acg/engine';
 import type { CreatedRoom, CreateRoomRequest } from '@acg/server/protocol';
@@ -313,6 +314,11 @@ export const useGame = create<GameStore>((set, get) => {
       const saved = load<SavedGame>(SAVE_KEY);
       if (!saved) return false;
       closeOnline();
+      // Games saved before turn summaries existed.
+      for (const p of saved.state.players as Partial<PlayerState>[]) {
+        p.bought ??= [];
+        p.lastTurn ??= null;
+      }
       set({
         client: new HotSeatClient(saved.state),
         online: null,

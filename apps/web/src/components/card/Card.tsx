@@ -1,7 +1,8 @@
 import { cardFace, typeLine } from '@acg/content';
 import type { CSSProperties, MouseEventHandler } from 'react';
-import { ShieldIcon, SwordIcon, TypeIcon } from '../icons/Icons';
+import { SwordIcon, TypeIcon } from '../icons/Icons';
 import styles from './Card.module.css';
+import { NAME_SIZES, useNameSize } from './nameSize';
 import { RulesText } from './RulesText';
 
 /** Width only: every size uses the same card design. */
@@ -68,6 +69,8 @@ export function Card({
   style,
 }: CardProps) {
   const { def, name, text } = cardFace(cardId);
+  // Long names get a smaller font, so they stay on one line.
+  const [nameRef, nameSize] = useNameSize(name);
   const shownCost = cost === undefined ? def.cost : cost;
   const shownPower = power ?? def.power;
   const shownDefense = defense ?? def.defense;
@@ -93,7 +96,7 @@ export function Card({
     name,
     shownCost !== null ? `cost ${shownCost}` : null,
     typeLine(def),
-    isCreature ? `${shownPower} power, ${shownDefense} defense` : null,
+    isCreature ? `${shownPower} power, ${shownDefense} health` : null,
     def.type === 'currency' ? `worth ${shownValue}` : null,
     text,
   ]
@@ -115,7 +118,14 @@ export function Card({
         </div>
       )}
 
-      <div className={styles.name}>{name}</div>
+      <div className={styles.name}>
+        <span
+          ref={nameRef}
+          style={nameSize === NAME_SIZES[0] ? undefined : { fontSize: `${nameSize}cqw` }}
+        >
+          {name}
+        </span>
+      </div>
 
       <div className={styles.art}>
         <TypeIcon type={def.type} className={styles.artGlyph} />
@@ -143,7 +153,6 @@ export function Card({
           <div
             className={`${styles.stat} ${styles.defense} ${deltaClass(shownDefense, def.defense)}`}
           >
-            <ShieldIcon className={styles.statGlyph} />
             <span>{shownDefense}</span>
           </div>
         )}

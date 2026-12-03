@@ -41,7 +41,7 @@ describe('agent folder setup', () => {
     expect(readFileSync(path.join(dir, 'reference', 'rules.md'), 'utf8')).toMatch(/^# Rules/);
     const cards = readFileSync(path.join(dir, 'reference', 'cards.md'), 'utf8');
     expect(cards).toMatch(/^# Cards/);
-    expect(cards).toContain('Knight (Creature — Cavalry, cost 5, 4/3, 2 copies)');
+    expect(cards).toContain('Knight (Unit — Cavalry, cost 5, 4/3, 2 copies)');
 
     const mcp = JSON.parse(readFileSync(path.join(dir, '.mcp.json'), 'utf8'));
     expect(mcp.mcpServers['acg-game'].args[0]).toMatch(/apps\/agent\/src\/mcp\.ts$/);

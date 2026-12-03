@@ -24,6 +24,9 @@ function useAvailableCards(): [React.RefObject<HTMLDivElement | null>, number | 
 /** Card height as a multiple of its width (63 × 88 mm). */
 const CARD_H = 88 / 63;
 
+/** From this many cards, your hand shows only each card's left part: rules text aligns left. */
+export const CROWDED = 12;
+
 /**
  * Lays cards out like a hand of cards held in a fan: every card pivots around one shared point
  * below the hand, so the card edges follow a smooth arc and each card's top-left corner (cost
@@ -75,6 +78,7 @@ export function Fan({
       className={`${styles.fan} ${facing === 'away' ? styles.away : ''} ${lift ? styles.lift : ''}`}
       aria-label={label}
       role="group"
+      data-crowded={facing === 'toward' && n >= CROWDED ? '' : undefined}
       style={
         {
           ['--fan-w' as string]: width,

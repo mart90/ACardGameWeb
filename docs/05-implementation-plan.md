@@ -320,6 +320,12 @@ top of it.
   stop the agent reading this repo's README. They're kept as a second layer, along with denies for
   shell and web tools, Claude Code's transcripts of work on this repo, and browser profiles (which
   hold the human's seat token).
+- After the first games, at the agent's request: every state carries a random code (an HMAC of
+  room, seat and version with a secret made at server start), and `act` must quote the code of
+  the state it answers. A second move sent in the same message is refused, since the agent hasn't
+  seen the code of the state the first move produced. (A plain version number didn't work: the
+  agent guessed the next one.) The MCP server also leaves out state sections the agent has
+  already seen unchanged, naming them instead; `get_state {full: true}` shows all.
 
 **Decisions (2026-11-30)**
 

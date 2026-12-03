@@ -58,6 +58,8 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
       return `${who(e.to)} looks at ${e.to === e.owner ? 'their own' : `${who(e.owner)}'s`} cards.`;
     case 'combatStarted':
       return `${who(e.attacker)} attacks!`;
+    case 'enteredAsCopy':
+      return `${who(e.player)}'s ${nameOfDef('copy')} enters play as a copy of ${nameOfDef(e.defId)}.`;
     case 'blockDeclared':
       return `${card(e.blocker)} blocks ${card(e.attacker)}.`;
     case 'creatureModified': {

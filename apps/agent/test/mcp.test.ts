@@ -73,12 +73,24 @@ async function humanState(created: CreatedRoom) {
   const res = await fetch(`${base}/api/seat/state`, {
     headers: { authorization: `Seat ${created.room}/${created.tokens[0]}` },
   });
-  return (await res.json()) as { version: number; status: string; choices: string[] };
+  return (await res.json()) as { code: string; status: string; choices: string[] };
+}
+
+/** A move by the human's seat. */
+async function humanAct(created: CreatedRoom, state: { code: string }, choice: number) {
+  await fetch(`${base}/api/seat/act`, {
+    method: 'POST',
+    headers: { authorization: `Seat ${created.room}/${created.tokens[0]}` },
+    body: JSON.stringify({ code: state.code, choice }),
+  });
 }
 
 /** The number of an option in the agent's text, e.g. "7. End your turn" → 7. */
 const optionNumber = (text: string, option: string) =>
   Number(new RegExp(`^(\\d+)\\. ${option}`, 'm').exec(text)?.[1]);
+
+/** The code the state ends with: 'Answer with act: code = "Ab3_x9Qz", …' → Ab3_x9Qz. */
+const codeOf = (text: string) => /code = "([A-Za-z0-9_-]+)"/.exec(text)?.[1];
 
 describe('MCP server', () => {
   it('introduces itself and lists its tools', async () => {
@@ -115,26 +127,68 @@ describe('MCP server', () => {
     if (human.status === 'your-move') {
       expect((await call('wait_for_turn')).text).toMatch(/still thinking/);
       const end = human.choices.indexOf('End your turn') + 1;
-      await fetch(`${base}/api/seat/act`, {
-        method: 'POST',
-        headers: { authorization: `Seat ${created.room}/${created.tokens[0]}` },
-        body: JSON.stringify({ version: human.version, choice: end }),
-      });
+      await humanAct(created, human, end);
     }
 
     const turn = await call('wait_for_turn');
     expect(turn.text).toContain('## Your options');
-    expect((await call('act', { choice: 999 })).text).toMatch(/wasn't made: Choose 1 to/);
+    const code = codeOf(turn.text);
+    expect(code).toBeTruthy();
+    expect((await call('act', { code, choice: 999 })).text).toMatch(/wasn't made: Choose 1 to/);
+    expect((await call('act', { choice: 1 })).isError).toBe(true); // no code
 
-    const after = await call('act', { choice: optionNumber(turn.text, 'End your turn') });
+    const after = await call('act', { code, choice: optionNumber(turn.text, 'End your turn') });
     expect(after.isError).toBe(false);
     expect(after.text).toContain("It's your opponent's move");
     expect((await humanState(created)).status).toBe('your-move');
     expect((await call('game_log')).text).toContain('Claude');
   });
 
+  it('refuses a second move made without seeing the state in between', async () => {
+    const created = await createGame();
+    await call('join_game', { invite: `${created.room}/${created.tokens[1]}` });
+    const human = await humanState(created);
+    if (human.status === 'your-move') {
+      await humanAct(created, human, human.choices.indexOf('End your turn') + 1);
+    }
+    const turn = await call('wait_for_turn');
+    const code = codeOf(turn.text);
+    const play = optionNumber(turn.text, 'Play ');
+    expect(play).toBeGreaterThan(0);
+    // Two moves sent together, both answering the same state: only the first is made.
+    const [first, second] = await Promise.all([
+      call('act', { code, choice: play }),
+      call('act', { code, choice: play }),
+    ]);
+    expect(first.text).not.toMatch(/wasn't made/);
+    expect(second.text).toMatch(/wasn't made: .* is not the current state's code/);
+    // The next state's code can't be guessed from this one: it's random, not a counter.
+    const next = codeOf(first.text);
+    expect(next).toBeTruthy();
+    expect(next).not.toBe(code);
+    const guess = await call('act', { code: `${code}x`, choice: 1 });
+    expect(guess.text).toMatch(/wasn't made/);
+    expect((await call('act', { code: next, choice: 1 })).text).not.toMatch(/wasn't made/);
+  });
+
+  it('leaves out sections the agent has already seen, unless asked for everything', async () => {
+    const created = await createGame();
+    const joined = await call('join_game', { invite: `${created.room}/${created.tokens[1]}` });
+    expect(joined.text).toContain('## Leaders');
+    expect(joined.text).not.toMatch(/left out/);
+
+    const again = await call('get_state');
+    expect(again.text).not.toContain('## Leaders');
+    expect(again.text).toMatch(/Unchanged since you last saw them, so left out: .*Leaders/);
+    expect(again.text).toContain('## Your options');
+
+    const full = await call('get_state', { full: true });
+    expect(full.text).toContain('## Leaders');
+    expect(full.text).not.toMatch(/left out/);
+  });
+
   it('looks up cards and rules, and rejects a bad invite', async () => {
-    expect((await call('card', { name: 'Knight' })).text).toMatch(/^Knight \(Creature/);
+    expect((await call('card', { name: 'Knight' })).text).toMatch(/^Knight \(Unit/);
     expect((await call('rules')).text).toMatch(/^# Rules/);
     expect((await call('all_cards')).text.split('\n').length).toBeGreaterThan(80);
     const bad = await call('join_game', { invite: 'not a link' });

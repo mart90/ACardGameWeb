@@ -1,4 +1,5 @@
 import { getAbility } from './abilities/registry';
+import { getCardDef } from './cards/library';
 import type { Keyword, Subtype } from './cards/types';
 import type { LaneOutcome } from './events';
 import type { Illegal } from './legal';
@@ -53,6 +54,19 @@ export function hasKeyword(s: GameState, iid: InstanceId, keyword: Keyword): boo
   return defOf(s, iid).keywords.includes(keyword);
 }
 
+/**
+ * A would-be blocker: a card in hand, or Imitate as the unit it would copy (`as`). Nothing is
+ * attached to a card in hand, so its definition says everything.
+ */
+interface Blocker {
+  iid: InstanceId;
+  as?: string;
+}
+
+function blockerDef(s: GameState, b: Blocker) {
+  return b.as === undefined ? defOf(s, b.iid) : getCardDef(b.as);
+}
+
 export function isOnBattlefield(s: GameState, iid: InstanceId): boolean {
   return s.players.some((ps) => ps.battlefield.includes(iid));
 }
@@ -62,12 +76,13 @@ function nameOf(s: GameState, iid: InstanceId): string {
 }
 
 /** Can `blocker` block `attacker`, ignoring the taunt rule? */
-function checkBlockIgnoringTaunt(s: GameState, blocker: InstanceId, attacker: InstanceId): Illegal {
+function checkBlockIgnoringTaunt(s: GameState, b: Blocker, attacker: InstanceId): Illegal {
   if (!s.combat?.attackers.includes(attacker)) return 'That is not an attacking creature';
-  if (hasKeyword(s, blocker, 'cannotBlock')) return `${nameOf(s, blocker)} can't block`;
+  const def = blockerDef(s, b);
+  if (def.keywords.includes('cannotBlock')) return `${def.id} can't block`;
   if (s.combat.cardState[attacker]?.unblockable) return "That creature can't be blocked";
 
-  const blockerTypes = subtypesOf(s, blocker);
+  const blockerTypes = def.subtypes;
   const attackerTypes = subtypesOf(s, attacker);
   if (hasKeyword(s, attacker, 'onlyBlockableByRanged') && !blockerTypes.includes('ranged')) {
     return 'Only ranged creatures can block that creature';
@@ -76,7 +91,7 @@ function checkBlockIgnoringTaunt(s: GameState, blocker: InstanceId, attacker: In
     attackerTypes.includes('flying') &&
     !blockerTypes.includes('flying') &&
     !blockerTypes.includes('ranged') &&
-    !hasKeyword(s, blocker, 'canBlockFlying')
+    !def.keywords.includes('canBlockFlying')
   ) {
     return 'Flying creatures can only be blocked by flying or ranged creatures';
   }
@@ -86,9 +101,16 @@ function checkBlockIgnoringTaunt(s: GameState, blocker: InstanceId, attacker: In
 /**
  * Can `blocker` (a creature in the defender's hand) block `attacker`? Taunt: while an attacking
  * taunt creature has no blockers, the defender must block it first, if this blocker is able to.
+ * `as` checks Imitate as a copy of that unit.
  */
-export function checkBlock(s: GameState, blocker: InstanceId, attacker: InstanceId): Illegal {
-  const basic = checkBlockIgnoringTaunt(s, blocker, attacker);
+export function checkBlock(
+  s: GameState,
+  blocker: InstanceId,
+  attacker: InstanceId,
+  as?: string,
+): Illegal {
+  const b: Blocker = { iid: blocker, ...(as === undefined ? {} : { as }) };
+  const basic = checkBlockIgnoringTaunt(s, b, attacker);
   if (basic) return basic;
   const combat = s.combat!;
   if (hasKeyword(s, attacker, 'taunt')) return null;
@@ -96,7 +118,7 @@ export function checkBlock(s: GameState, blocker: InstanceId, attacker: Instance
     (a) =>
       hasKeyword(s, a, 'taunt') &&
       combat.blockers[a]!.length === 0 &&
-      checkBlockIgnoringTaunt(s, blocker, a) === null,
+      checkBlockIgnoringTaunt(s, b, a) === null,
   );
   return mustBlock === undefined ? null : `You must block ${nameOf(s, mustBlock)} first`;
 }
