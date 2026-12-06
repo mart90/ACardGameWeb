@@ -180,7 +180,8 @@
   margin-top: calc(var(--card-w-opp) * -0.62);
 }
 
-.oppCount {
+/* How many cards a player holds, under their name. */
+.handCount {
   color: var(--color-text-muted);
   font-size: 0.8em;
   white-space: nowrap;

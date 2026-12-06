@@ -32,8 +32,6 @@ function effectText(e: TurnEffect): string {
   switch (e.kind) {
     case 'shopDiscount':
       return `Shop cards cost ${e.amount} less`;
-    case 'shopLevel':
-      return `Shop is level ${e.level}`;
     case 'freeTrade':
       return 'Free trade: buy from shop discard piles';
   }
@@ -51,8 +49,8 @@ export function Market({ h }: { h: Helpers }) {
   const picker = usePicker(h);
 
   const mine = view.players[me];
-  const level = view.derived.effectiveShopLevel[me];
-  // The preferred pile, clamped to what's allowed right now (Breakthrough can lower the level).
+  const level = mine.shopLevel;
+  // The preferred pile, clamped to your shop level.
   const tier = Math.min(preferred, level) as Tier;
   const payments = view.derived.refreshPayments;
   const myTurn = view.turnPlayer === me && !view.combat && !view.decision;
@@ -78,10 +76,7 @@ export function Market({ h }: { h: Helpers }) {
     <aside className={styles.market} aria-label="Market">
       <header className={styles.head}>
         <h2>Shop</h2>
-        <span className={styles.level}>
-          Level {level}
-          {level !== mine.shopLevel && <em> (this turn)</em>}
-        </span>
+        <span className={styles.level}>Level {level}</span>
       </header>
 
       <div className={styles.cards}>
@@ -198,7 +193,7 @@ export function Market({ h }: { h: Helpers }) {
             <button
               key={t}
               type="button"
-              className={`${styles.pile} ${freeTrade && t <= level ? styles.pileTrade : ''}`}
+              className={`${styles.pile} ${freeTrade ? styles.pileTrade : ''}`}
               onClick={() => setDiscardTier(t)}
               title={`${t}-cost pile: ${view.shopPileCounts[t]} face down, ${view.shopDiscards[t].length} discarded`}
             >

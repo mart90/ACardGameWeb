@@ -12,6 +12,7 @@ import {
   handDefs,
   newGame,
   playCombat,
+  playNew,
   rejected,
   resolveCombat,
   withPlayer,
@@ -41,6 +42,16 @@ describe('creatures', () => {
     const after = resolveCombat(s).state;
     expect(after.players[1].hand).toHaveLength(3);
     expect(after.players[1].discard).toHaveLength(1);
+  });
+
+  it('Thief triggers just after combat resolves, before end-of-combat effects (Charm)', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'thief', as: 't' },
+      { p: 1, card: 'charm', target: 't' },
+    ]);
+    const after = resolveCombat(s).state;
+    expect(after.players[1].discard).toContain(named.t); // stolen at the end of combat
+    expect(after.players[1].hand).toHaveLength(3); // but it made them discard first
   });
 
   it('Thief does nothing against an empty hand (fixes A7)', () => {
@@ -92,17 +103,34 @@ describe('creatures', () => {
     expect(resolveCombat(blocked).state.players[1].life).toBe(19);
   });
 
-  it('Pikeman gets +3 defense against cavalry', () => {
+  it('Pikeman gets +2/+2 when it fights cavalry', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'horseman', as: 'h' },
       { p: 1, card: 'pikeman', target: 0 },
     ]);
-    expect(laneOutcome(s, named.h!)).toMatchObject({ blockDefense: 6, blocked: true });
+    expect(laneOutcome(s, named.h!)).toMatchObject({
+      blockPower: 4,
+      blockDefense: 5,
+      blocked: true,
+    });
     const vsInfantry = playCombat(newGame(), [
       { p: 0, card: 'swordsman', as: 'sw' },
       { p: 1, card: 'pikeman', target: 0 },
     ]);
-    expect(laneOutcome(vsInfantry.state, vsInfantry.named.sw!).blockDefense).toBe(3);
+    expect(laneOutcome(vsInfantry.state, vsInfantry.named.sw!)).toMatchObject({
+      blockPower: 2,
+      blockDefense: 3,
+    });
+    // Attacking too, once however many cavalry block it.
+    const attacking = playCombat(newGame(), [
+      { p: 0, card: 'pikeman', as: 'pk' },
+      { p: 1, card: 'horseman', target: 0 },
+      { p: 1, card: 'scout', target: 0 },
+    ]);
+    expect(laneOutcome(attacking.state, attacking.named.pk!)).toMatchObject({
+      power: 4,
+      defense: 5,
+    });
   });
 
   it('Hero gets +1/+1 for each other creature you have in play', () => {
@@ -114,13 +142,13 @@ describe('creatures', () => {
     expect([powerOf(s, named.hero!), defenseOf(s, named.hero!)]).toEqual([3, 3]);
   });
 
-  it('Captain gives your infantry +2/+2', () => {
+  it('Captain gives your infantry +1/+1', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'swordsman', as: 'inf' },
       { p: 0, card: 'horseman', as: 'cav' },
       { p: 0, card: 'captain', as: 'cap' },
     ]);
-    expect(powerOf(s, named.inf!)).toBe(4);
+    expect([powerOf(s, named.inf!), defenseOf(s, named.inf!)]).toEqual([3, 3]);
     expect(powerOf(s, named.cav!)).toBe(3);
     expect(powerOf(s, named.cap!)).toBe(1); // Captain itself isn't infantry
   });
@@ -142,16 +170,30 @@ describe('creatures', () => {
     expect(act(s1, { type: 'playCard', player: 0, iid: sc }).pending.decision).toBeNull();
   });
 
-  it('Falcon reveals the hand and may return to your hand', () => {
-    const back = playCombat(newGame(), [
-      { p: 0, card: 'falcon', as: 'f', decide: { options: ['yes'] } },
+  it("Falcon: the opponent's support cards don't affect it; your own do", () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'falcon', as: 'f' },
+      { p: 1, card: 'wall' }, // attacking units -2 power
+      { p: 1, card: 'volley' }, // the opponent's units -1 health
+      { p: 1, card: 'castle' }, // prevents damage from attacking non-siege units
+      { p: 0, card: 'blacksmith' }, // your units +1 power
     ]);
-    expect(back.state.players[0].hand).toContain(back.named.f);
-    expect(back.state.combat!.attackers).toEqual([]);
-    const stay = playCombat(newGame(), [
-      { p: 0, card: 'falcon', as: 'f', decide: { options: ['no'] } },
-    ]);
-    expect(stay.state.combat!.attackers).toEqual([stay.named.f]);
+    expect([powerOf(s, named.f!), defenseOf(s, named.f!)]).toEqual([3, 2]);
+    expect(laneOutcome(s, named.f!)).toMatchObject({ prevented: false, damage: 3 });
+  });
+
+  it("Falcon can't be chosen or attached to by the opponent's support cards", () => {
+    let { state: s, named } = playCombat(newGame(), [{ p: 0, card: 'falcon', as: 'f' }]);
+    for (const card of ['snipe', 'rout']) {
+      const [s1, iid] = give(s, 1, card);
+      expect(rejected(s1, { type: 'playCard', player: 1, iid })).toMatch(/no unit/);
+    }
+    const [s1, charm] = give(s, 1, 'charm');
+    expect(playTargets(s1, 1, charm)).toEqual([]);
+    // Your own supports still can.
+    s = act(s, { type: 'pass', player: 1 });
+    const [s2, rage] = give(s, 0, 'rage');
+    expect(playTargets(s2, 0, rage)).toEqual([named.f]);
   });
 
   it('Crossbowman deals 2 when it attacks, not when it blocks', () => {
@@ -161,6 +203,13 @@ describe('creatures', () => {
       { p: 1, card: 'crossbowman', target: 0 },
     ]).state;
     expect(blocking.players[0].life).toBe(20);
+    // Castle stops it: damage from an attacking non-siege unit.
+    const castled = playCombat(newGame(), [
+      { p: 0, card: 'knight' },
+      { p: 1, card: 'castle' },
+      { p: 0, card: 'crossbowman' },
+    ]).state;
+    expect(castled.players[1].life).toBe(20);
   });
 
   it('Paladin may give a creature -2 defense, which can kill it', () => {
@@ -203,13 +252,25 @@ describe('creatures', () => {
     expect([powerOf(s, named.st!), defenseOf(s, named.st!)]).toEqual([5, 5]);
   });
 
-  it("Tree of life gains life equal to the blocked unit's power, and can block flyers", () => {
+  it("Tree of life: blocking successfully gains life equal to the blocked unit's power", () => {
     const { state: s } = playCombat(newGame(), [
       { p: 0, card: 'dragon' },
-      { p: 1, card: 'tree-of-life', target: 0 },
+      { p: 1, card: 'tree-of-life', target: 0 }, // can block flyers
     ]);
-    expect(s.players[1].life).toBe(26); // Dragon has 6 power.
     expect(laneOutcome(s, s.combat!.attackers[0]!).blocked).toBe(true);
+    expect(s.players[1].life).toBe(20); // not yet: when the lane resolves
+    expect(resolveCombat(s).state.players[1].life).toBe(26); // Dragon has 6 power.
+  });
+
+  it("Tree of life gains nothing when the attacker isn't blocked", () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'knight', as: 'k' },
+      { p: 1, card: 'tree-of-life', target: 0 },
+      { p: 0, card: 'rage', target: 'k' },
+      { p: 0, card: 'inspiration', target: 'k' }, // 10/5 against 1/10
+    ]);
+    expect(laneOutcome(s, named.k!)).toMatchObject({ blocked: false, damage: 10 });
+    expect(resolveCombat(s).state.players[1].life).toBe(10);
   });
 
   it('Pegasus gets +1/+1 for each other cavalry you have in play (fixes A9)', () => {
@@ -219,7 +280,7 @@ describe('creatures', () => {
       { p: 0, card: 'knight' },
       { p: 0, card: 'swordsman' },
     ]);
-    expect([powerOf(s, named.peg!), defenseOf(s, named.peg!)]).toEqual([6, 6]);
+    expect([powerOf(s, named.peg!), defenseOf(s, named.peg!)]).toEqual([5, 5]);
   });
 
   it('Dragon draws a card', () => {
@@ -228,24 +289,47 @@ describe('creatures', () => {
     expect(s.players[0].hand).toHaveLength(5);
   });
 
-  it('Sauron is a 6/6 trampler', () => {
-    const { state: s, named } = playCombat(newGame(), [
-      { p: 0, card: 'sauron', as: 's' },
-      { p: 1, card: 'knight', target: 0 },
-      { p: 1, card: 'swordsman', target: 0 },
+  it('Dragon: its owner loses 3 life when they discard it, from hand or from play', () => {
+    const [s0, dragon] = give(newGame(), 0, 'dragon');
+    let s = playNew(s0, 0, 'inn').state;
+    s = decide(s, { cards: [dragon] }).state;
+    expect(s.players[0].life).toBe(20 - 3 + 3); // Inn gains its 3 base health back
+    // "Its owner discards it" from play.
+    const { state: s1 } = playCombat(newGame(), [
+      { p: 0, card: 'dragon', as: 'd' },
+      { p: 1, card: 'snipe', decide: { cards: ['d'] } },
     ]);
-    // Blocked (defense 6 <= block power 4+2); tramples over block defense 3+2.
-    expect(laneOutcome(s, named.s!)).toMatchObject({ power: 6, blocked: true, damage: 1 });
+    expect(s1.players[0].life).toBe(17);
+    // Not when it goes to the discard pile after combat.
+    const { state: s2 } = playCombat(newGame(), [
+      { p: 0, card: 'swordsman' },
+      { p: 1, card: 'dragon', target: 0 },
+    ]);
+    expect(resolveCombat(s2).state.players[1].life).toBe(20);
+  });
+
+  it('Pegasus is overwhelming', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'pegasus', as: 'p' },
+      { p: 1, card: 'horseman', target: 0 },
+    ]);
+    // Blocked (health 3 <= Horseman's power 3), but overwhelms Horseman's 2 health by 1.
+    expect(laneOutcome(s, named.p!)).toMatchObject({ blocked: true, damage: 1 });
+  });
+
+  it('The Messiah is a 3/5', () => {
+    const { state: s, named } = playCombat(newGame(), [{ p: 0, card: 'the-messiah', as: 'm' }]);
+    expect([powerOf(s, named.m!), defenseOf(s, named.m!)]).toEqual([3, 5]);
   });
 });
 
 describe('supports', () => {
-  it('Engineering gives a siege creature +10 power', () => {
+  it('Siege engineers gives a siege creature +8 power', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'catapult', as: 'c' },
-      { p: 0, card: 'engineering', target: 'c' },
+      { p: 0, card: 'siege-engineers', target: 'c' },
     ]);
-    expect(powerOf(s, named.c!)).toBe(15);
+    expect(powerOf(s, named.c!)).toBe(13);
   });
 
   it('Lifelink gains life equal to the creature power just before combat resolves', () => {
@@ -263,6 +347,7 @@ describe('supports', () => {
       { p: 1, card: 'swordsman', target: 'h', as: 'sw' }, // 2 power
       { p: 1, card: 'lifelink', target: 'sw' },
     ]);
+    s.players[1].life = 3;
     s.players[1].life = 3;
     const after = resolveCombat(s).state;
     expect(after.status.kind).toBe('playing');
@@ -296,7 +381,7 @@ describe('supports', () => {
   it('Rout needs a creature in play', () => {
     const { state: s } = playCombat(newGame(), [{ p: 0, card: 'blacksmith' }]);
     const [s1, rout] = give(s, 1, 'rout');
-    expect(rejected(s1, { type: 'playCard', player: 1, iid: rout })).toMatch(/no creatures/);
+    expect(rejected(s1, { type: 'playCard', player: 1, iid: rout })).toMatch(/no unit/);
   });
 
   it('Wall gives attacking creatures -2 power', () => {
@@ -329,10 +414,10 @@ describe('supports', () => {
       { p: 0, card: 'knight', as: 'k' },
       { p: 1, card: 'tree-of-life', target: 0, as: 't' }, // 1 power, legendary
       { p: 0, card: 'wisdom', decide: { options: ['legendary', 'draw'] } }, // legendary -4/-4
-      { p: 1, card: 'pikeman', target: 0 }, // 2 power
+      { p: 1, card: 'pikeman', target: 0 }, // 2 power, +2 against cavalry
     ]);
     expect(powerOf(s, named.t!)).toBe(0);
-    expect(laneOutcome(s, named.k!).blockPower).toBe(2);
+    expect(laneOutcome(s, named.k!).blockPower).toBe(4);
   });
 
   it('Cancel discards a support', () => {
@@ -461,20 +546,20 @@ describe('supports', () => {
     expect(s.players[0].discard).toContain(named.d);
   });
 
-  it('Leadership draws a card for each creature you have in play', () => {
-    const s0 = withDeck(newGame(), 0, 5);
-    const { state: s } = playCombat(s0, [
+  it('Leadership gains 1 life for each unit you have in play', () => {
+    const { state: s } = playCombat(newGame(), [
       { p: 0, card: 'swordsman' },
       { p: 0, card: 'horseman' },
+      { p: 1, card: 'pikeman', target: 0 }, // theirs don't count
       { p: 0, card: 'leadership' },
     ]);
-    expect(s.players[0].hand).toHaveLength(4 + 2);
+    expect(s.players[0].life).toBe(22);
   });
 
-  it('Wololo steals an attacker that damaged you and exiles itself', () => {
+  it('Charm steals an attacker that damaged you and exiles itself', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'knight', as: 'k' },
-      { p: 1, card: 'wololo', target: 'k', as: 'w' },
+      { p: 1, card: 'charm', target: 'k', as: 'w' },
     ]);
     const after = resolveCombat(s).state;
     expect(after.players[1].discard).toContain(named.k);
@@ -483,19 +568,19 @@ describe('supports', () => {
     expectCardsConserved(after);
   });
 
-  it('Wololo does nothing if the creature was blocked', () => {
+  it('Charm does nothing if the creature was blocked', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'swordsman', as: 'sw' },
       { p: 1, card: 'pikeman', target: 0 },
-      { p: 1, card: 'wololo', target: 'sw' },
+      { p: 1, card: 'charm', target: 'sw' },
     ]);
     expect(resolveCombat(s).state.cards[named.sw!]!.owner).toBe(0);
   });
 
-  it('Overwhelm draws when you play a card costing 4 or less this combat', () => {
+  it('Swarm draws when you play a card costing 4 or less this combat', () => {
     const s0 = withDeck(newGame(), 0, 3);
     const { state: s } = playCombat(s0, [
-      { p: 0, card: 'overwhelm' },
+      { p: 0, card: 'swarm' },
       { p: 0, card: 'swordsman' },
       { p: 0, card: 'knight' },
     ]);
@@ -529,6 +614,14 @@ describe('supports', () => {
     expect(resolveCombat(s).state.players[1].life).toBe(15);
   });
 
+  it("Castle only protects its owner (the attacker's own Castle does nothing)", () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'castle' },
+      { p: 0, card: 'knight', as: 'k' },
+    ]);
+    expect(laneOutcome(s, named.k!)).toMatchObject({ prevented: false, damage: 4 });
+  });
+
   it("Flanking damages its owner's opponent, even when the defender plays it (fixes A4)", () => {
     const { state: s } = playCombat(newGame(), [
       { p: 0, card: 'knight' },
@@ -540,27 +633,49 @@ describe('supports', () => {
     expect(after.players[1].life).toBe(20);
   });
 
-  it('Ring of power: the creature is exiled and you gain Sauron', () => {
+  it('The Message: the creature is exiled and you gain The Messiah', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'swordsman', as: 'sw' },
-      { p: 0, card: 'ring-of-power', target: 'sw' },
+      { p: 0, card: 'the-message', target: 'sw' },
     ]);
     expect(powerOf(s, named.sw!)).toBe(5);
     const after = resolveCombat(s).state;
     expect(after.exile).toContain(named.sw);
-    expect(defsOf(after, after.players[0].discard)).toContain('sauron');
+    expect(defsOf(after, after.players[0].discard)).toContain('the-messiah');
   });
 
-  it('Ring of power on Sauron at the end of combat wins the game (fixes A18)', () => {
-    const { state: s } = playCombat(newGame(), [
-      { p: 0, card: 'sauron', as: 's' },
-      { p: 0, card: 'ring-of-power', target: 's' },
+  it('The Messiah with The Message attached wins the game just after combat resolves', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'the-messiah', as: 's' },
+      { p: 0, card: 'the-message', target: 's' },
     ]);
-    expect(resolveCombat(s).state.status).toEqual({
-      kind: 'finished',
-      winner: 0,
-      reason: 'alternateWin',
-    });
+    const after = resolveCombat(s).state;
+    expect(after.status).toEqual({ kind: 'finished', winner: 0, reason: 'alternateWin' });
+    // After resolution: combat damage was dealt (3 + 3), before the end of combat (no exile).
+    expect(after.players[1].life).toBe(14);
+    expect(after.exile).not.toContain(named.s);
+  });
+
+  it('a defender killed by combat damage loses before their Messiah can win', () => {
+    const { state: s } = playCombat(newGame(), [
+      { p: 0, card: 'knight', as: 'k' },
+      { p: 0, card: 'horseman' },
+      { p: 1, card: 'the-messiah', target: 'k', as: 'm' },
+      { p: 1, card: 'the-message', target: 'm' },
+    ]);
+    s.players[1].life = 3; // the unblocked Horseman deals 3
+    expect(resolveCombat(s).state.status).toEqual({ kind: 'finished', winner: 0, reason: 'life' });
+  });
+
+  it("The Messiah doesn't win once The Message is gone", () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'the-messiah', as: 's' },
+      { p: 0, card: 'the-message', target: 's', as: 'm' },
+      { p: 1, card: 'cancel', decide: { cards: ['m'] } },
+    ]);
+    const after = resolveCombat(s).state;
+    expect(after.status.kind).toBe('playing');
+    expect(after.players[1].discard).not.toContain(named.s);
   });
 
   it('Valor gives your creatures +3/+3', () => {
@@ -580,7 +695,7 @@ describe('supports', () => {
     expect(s.players[0].hand).toHaveLength(6);
   });
 
-  it('Wisdom: legendary creatures -4/-4 (only legendary, fixes A6) and yours +2/+1', () => {
+  it('Wisdom: legendary creatures -2/-2 (only legendary, fixes A6) and yours +2/+1', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'knight', as: 'k' },
       { p: 1, card: 'tree-of-life', target: 0, as: 'tree' },

@@ -41,7 +41,6 @@ describe('card library', () => {
     const dataOnly = [
       'silver',
       'gold',
-      'sauron', // its win condition lives in Ring of power
       'swordsman',
       'horseman',
       'assassin',
@@ -53,7 +52,8 @@ describe('card library', () => {
       'rage',
       'inspiration',
       'wings',
-      'engineering',
+      'siege-engineers',
+      'falcon', // a keyword: ignoresEnemySupports
     ];
     const withoutAbility = CARD_LIBRARY.map((c) => c.id).filter((id) => !getAbility(id));
     expect(withoutAbility.sort()).toEqual(dataOnly.sort());

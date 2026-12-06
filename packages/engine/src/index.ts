@@ -49,13 +49,7 @@ export {
   powerOf,
   subtypesOf,
 } from './combat-rules';
-export {
-  awaitingPlayer,
-  costOf,
-  currencyValueOf,
-  effectiveShopLevel,
-  upgradeCost,
-} from './queries';
+export { awaitingPlayer, costOf, currencyValueOf, upgradeCost } from './queries';
 export { abilityIds, getAbility } from './abilities/registry';
 export { eventsFor, viewFor } from './view';
 export type { CreatureStats, DecisionView, DerivedView, GameView, PlayerView } from './view';

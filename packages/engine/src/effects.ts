@@ -22,15 +22,16 @@ export function leaderAbility(s: GameState, p: PlayerId): Ability | undefined {
   return leader === null ? undefined : getAbility(instance(s, leader).defId);
 }
 
-/** Draw caused by a card effect: Socrates adds to it. */
+/** Draw caused by a card effect: Socrates adds to draws of two or more. */
 export function drawFromEffect(ctx: Ctx, p: PlayerId, n: number): InstanceId[] {
   if (n <= 0) return [];
-  return drawCards(ctx, p, n + (leaderAbility(ctx.s, p)?.effectDrawBonus ?? 0));
+  const bonus = n >= 2 ? (leaderAbility(ctx.s, p)?.effectDrawBonus ?? 0) : 0;
+  return drawCards(ctx, p, n + bonus);
 }
 
 /**
  * Damage from `from`'s card or creature to player `to`. Damage to your opponent gets the
- * owner's leader bonus (Osama Bin Laden). Returns the damage actually dealt.
+ * owner's leader bonus (Attila the Hun). Returns the damage actually dealt.
  */
 export function dealDamage(
   ctx: Ctx,
@@ -96,7 +97,7 @@ export function moveCard(
   });
 }
 
-/** Creates a new card for `p` (Silver, Gold, Sauron, …). */
+/** Creates a new card for `p` (Silver, Gold, The Messiah, …). */
 export function gainCard(
   ctx: Ctx,
   p: PlayerId,
@@ -111,6 +112,7 @@ export function gainCard(
 
 export function discardFromHand(ctx: Ctx, p: PlayerId, iid: InstanceId): void {
   moveCard(ctx, iid, { zone: 'hand', player: p }, { zone: 'discard', player: p });
+  getAbility(instance(ctx.s, iid).defId)?.onDiscard?.(ctx, iid, p);
 }
 
 export function exileFromHand(ctx: Ctx, p: PlayerId, iid: InstanceId): void {

@@ -1,5 +1,5 @@
 import { enterAsCopy, removeFromBattlefield } from '../combat';
-import { checkBlock, powerOf, subtypesOf } from '../combat-rules';
+import { checkBlock, powerOf, subtypesOf, unaffectedBy } from '../combat-rules';
 import {
   combatCardState,
   creaturesInPlay,
@@ -11,7 +11,6 @@ import {
   ownerOf,
   supportsInPlay,
 } from '../effects';
-import { endGame } from '../ops';
 import { defOf, instance } from '../queries';
 import type { GameState } from '../state';
 import type { InstanceId, PlayerId } from '../types';
@@ -22,6 +21,13 @@ import type { Ability } from './types';
 const discardTargets: NonNullable<Ability['handlers']>[string] = (ctx, _data, choice) => {
   for (const t of choice.cards) removeFromBattlefield(ctx, t, 'effect', 'discard');
 };
+
+/** Units in play that the support `me` can choose (Falcon can't be chosen by enemy supports). */
+const unitsFor = (s: GameState, me: InstanceId) =>
+  creaturesInPlay(s).filter((c) => !unaffectedBy(s, c, me));
+
+const needUnit = (s: GameState, me: InstanceId) =>
+  unitsFor(s, me).length > 0 ? null : 'There is no unit in play you can choose';
 
 /**
  * The units Imitate (`me`, played by `p`) can copy: any unit in play for the attacker; for the
@@ -38,7 +44,7 @@ function copyCandidates(s: GameState, me: InstanceId, p: PlayerId): InstanceId[]
 }
 
 export const SUPPORTS: Record<string, Ability> = {
-  // Rage, Inspiration, Wings and Engineering are pure data (see the card library).
+  // Rage, Inspiration, Wings and Siege engineers are pure data (see the card library).
 
   // Just before combat resolves, so the life comes before any combat damage.
   lifelink: {
@@ -53,12 +59,12 @@ export const SUPPORTS: Record<string, Ability> = {
   },
 
   rout: {
-    canPlay: (s) => (creaturesInPlay(s).length > 0 ? null : 'There are no creatures in play'),
+    canPlay: needUnit,
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
         player: p,
-        cards: creaturesInPlay(ctx.s),
+        cards: unitsFor(ctx.s, me),
         min: 1,
         max: 1,
         then: 'return',
@@ -155,12 +161,12 @@ export const SUPPORTS: Record<string, Ability> = {
   },
 
   snipe: {
-    canPlay: (s) => (creaturesInPlay(s).length > 0 ? null : 'There are no creatures in play'),
+    canPlay: needUnit,
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
         player: p,
-        cards: creaturesInPlay(ctx.s),
+        cards: unitsFor(ctx.s, me),
         min: 1,
         max: 1,
         then: 'discard',
@@ -170,12 +176,12 @@ export const SUPPORTS: Record<string, Ability> = {
   },
 
   leadership: {
-    onPlay: (ctx, _me, p) => void drawFromEffect(ctx, p, creaturesInPlay(ctx.s, p).length),
+    onPlay: (ctx, me, p) => gainLife(ctx, p, creaturesInPlay(ctx.s, p).length, me),
   },
 
   // At the end of combat, if the enemy creature it's attached to damaged you, it becomes yours
   // (to your discard pile) and this card is exiled.
-  wololo: {
+  charm: {
     onCombatEnd(ctx, me) {
       const host = hostOf(ctx.s, me);
       const p = ownerOf(ctx.s, me);
@@ -186,8 +192,8 @@ export const SUPPORTS: Record<string, Ability> = {
     },
   },
 
-  // When you play a card costing 4 or less during this combat, draw a card.
-  overwhelm: {
+  // Swarm: whenever you play a card with cost 4 or less (while this is in play), draw a card.
+  swarm: {
     onCardPlayed(ctx, me, played, by) {
       if (by === ownerOf(ctx.s, me) && (defOf(ctx.s, played).cost ?? 99) <= 4) {
         drawFromEffect(ctx, by, 1);
@@ -200,7 +206,7 @@ export const SUPPORTS: Record<string, Ability> = {
       chooseCards(ctx, {
         self: me,
         player: p,
-        cards: creaturesInPlay(ctx.s).filter((c) => (defOf(ctx.s, c).cost ?? 99) <= 4),
+        cards: unitsFor(ctx.s, me).filter((c) => (defOf(ctx.s, c).cost ?? 99) <= 4),
         min: 0,
         max: 2,
         then: 'discard',
@@ -209,9 +215,10 @@ export const SUPPORTS: Record<string, Ability> = {
     handlers: { discard: discardTargets },
   },
 
-  // Prevents all lane damage (and Archer damage) from attacking non-siege creatures.
+  // Attacking non-siege units don't deal damage (lane or Archer) to Castle's owner.
   castle: {
-    preventsDamageFrom: (s, _me, attacker) => !subtypesOf(s, attacker).includes('siege'),
+    preventsDamageFrom: (s, me, attacker) =>
+      ownerOf(s, attacker) !== ownerOf(s, me) && !subtypesOf(s, attacker).includes('siege'),
   },
 
   // Damages the owner's opponent (fixes A4: the legacy version hit the defender).
@@ -222,19 +229,15 @@ export const SUPPORTS: Record<string, Ability> = {
     },
   },
 
-  // At the end of combat, if still attached: exile that creature and gain Sauron. If it's on
-  // Sauron, you win (fixes A18: in the legacy engine the Ring exiled Sauron first).
-  'ring-of-power': {
+  // At the end of combat, if still attached: exile that creature and gain The Messiah. (On The
+  // Messiah itself, the game was already won just after combat resolved: see The Messiah.)
+  'the-message': {
     onCombatEnd(ctx, me) {
       const host = hostOf(ctx.s, me);
       const p = ownerOf(ctx.s, me);
       if (host === null || ownerOf(ctx.s, host) !== p) return;
-      if (instance(ctx.s, host).defId === 'sauron') {
-        endGame(ctx, p, 'alternateWin');
-        return;
-      }
       removeFromBattlefield(ctx, host, 'effect', 'exile');
-      gainCard(ctx, p, 'sauron', 'discard');
+      gainCard(ctx, p, 'the-messiah', 'discard');
     },
   },
 
@@ -242,7 +245,7 @@ export const SUPPORTS: Record<string, Ability> = {
     statMod: (s, me, c) => (ownerOf(s, c) === ownerOf(s, me) ? { power: 3, defense: 3 } : null),
   },
 
-  // Choose two: draw two cards; gain 3 life; Legendary creatures have -4/-4; your creatures
+  // Choose two: draw two cards; gain 3 life; Legendary creatures have -2/-2; your creatures
   // have +2/+1. The last two last while Wisdom is in play (fixes A6: only Legendary are hit).
   wisdom: {
     onPlay(ctx, me, p) {
@@ -269,8 +272,8 @@ export const SUPPORTS: Record<string, Ability> = {
       let power = 0;
       let defense = 0;
       if (choices.includes('legendary') && subtypesOf(s, c).includes('legendary')) {
-        power -= 4;
-        defense -= 4;
+        power -= 2;
+        defense -= 2;
       }
       if (choices.includes('buff') && ownerOf(s, c) === ownerOf(s, me)) {
         power += 2;

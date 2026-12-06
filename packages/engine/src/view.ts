@@ -3,14 +3,7 @@ import type { Subtype } from './cards/types';
 import { defenseOf, laneOutcome, powerOf, subtypesOf } from './combat-rules';
 import type { GameEvent, LaneOutcome } from './events';
 import { refreshPayments } from './legal';
-import {
-  awaitingPlayer,
-  costOf,
-  currencyValueOf,
-  defOf,
-  effectiveShopLevel,
-  upgradeCost,
-} from './queries';
+import { awaitingPlayer, costOf, currencyValueOf, defOf, upgradeCost } from './queries';
 import type {
   CardInstance,
   CombatState,
@@ -68,7 +61,7 @@ export interface GameView {
   combat: CombatState | null;
   /** The pending decision. Its cards are only shown to the deciding player. */
   decision: DecisionView | null;
-  /** Effects lasting until the end of this turn (Merchant, Breakthrough, Free trade). */
+  /** Effects lasting until the end of this turn (Merchant, Free trade). */
   turnEffects: TurnEffect[];
   /** Public numbers computed by the engine, so UIs never need engine queries on hidden state. */
   derived: DerivedView;
@@ -89,8 +82,6 @@ export interface DerivedView {
   lanes: LaneOutcome[];
   /** Current cost of visible buyable cards (shops, shop discards, the viewer's hand). */
   costs: Record<InstanceId, number | null>;
-  /** Shop level each player can refresh from right now (Breakthrough can raise it). */
-  effectiveShopLevel: [Tier, Tier];
   upgradeCost: [number, number];
   /** How the viewer could pay for a refresh right now. */
   refreshPayments: RefreshPayment[];
@@ -234,7 +225,6 @@ function derive(s: GameState, viewer: PlayerId): DerivedView {
     creatures,
     lanes: (s.combat?.attackers ?? []).map((a) => laneOutcome(s, a)),
     costs,
-    effectiveShopLevel: [effectiveShopLevel(s, 0), effectiveShopLevel(s, 1)],
     upgradeCost: [upgradeCost(s, 0), upgradeCost(s, 1)],
     refreshPayments: refreshPayments(s, viewer),
     currencyValues,

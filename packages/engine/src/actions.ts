@@ -20,7 +20,7 @@ export type Action =
   | { type: 'buyBasic'; player: PlayerId; cardId: string }
   | { type: 'refreshShop'; player: PlayerId; tier: Tier; payment: RefreshPayment }
   | { type: 'upgradeShop'; player: PlayerId }
-  /** Eva: spend currency to add a worship counter. */
+  /** The Ancient: spend currency to add a worship counter. */
   | { type: 'worship'; player: PlayerId }
   | { type: 'endTurn'; player: PlayerId }
   | { type: 'concede'; player: PlayerId }

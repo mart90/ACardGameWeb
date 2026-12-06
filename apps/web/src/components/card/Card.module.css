@@ -61,7 +61,10 @@
     inset 0 0 0 2cqw rgb(0 0 0 / 0.35),
     var(--shadow-card);
   overflow: hidden;
-  transition: box-shadow var(--duration-medium) var(--ease-out);
+  /*
+   * No transition on box-shadow: animating the big blurred shadows and glows repaints them on
+   * every frame, which made Chrome use a lot of CPU and GPU just from moving through your hand.
+   */
 }
 
 /* Name and cost */
@@ -72,8 +75,8 @@
   padding: 0 15cqw;
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  justify-content: var(--card-text-align, center);
+  text-align: var(--card-text-align, center);
   font-family: var(--font-display);
   font-weight: 600;
   /* The normal size; nameSize.ts makes names that would wrap smaller (keep its sizes in step). */
@@ -181,7 +184,10 @@
   color: var(--color-text-muted);
 }
 
-/* Centred, unless a container sets --card-text-align: left (a crowded hand shows only the left). */
+/*
+ * Centred, unless a container sets --card-text-align: left (a crowded hand shows only the left);
+ * the name follows it too.
+ */
 .text {
   flex: 0 1 auto;
   max-height: 48%;
@@ -343,6 +349,23 @@
   font-weight: 700;
   font-size: 10cqw;
   line-height: 1;
+}
+
+/* Card art: a full picture filling the art window. */
+.artImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * In a crowded hand names align left: on currency, start 3.5cqw clear of the value coin.
+ * --card-crowded is 1 there (set by the hand), 0 elsewhere.
+ */
+.currency .name {
+  padding-left: calc(15cqw + var(--card-crowded, 0) * 3.3cqw);
 }
 
 /* Interaction states */

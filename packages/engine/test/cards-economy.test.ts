@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../src';
 import {
-  applyAction,
   costOf,
-  effectiveShopLevel,
   getCardDef,
   getLegalActions,
   laneOutcome,
@@ -68,14 +66,14 @@ describe('currency', () => {
     expect(s.players[0].played).toEqual([]);
   });
 
-  it('Diamond adds 3 and costs 2 life', () => {
+  it('Diamond adds 3 and costs 1 life', () => {
     const { state: s } = playNew(newGame(), 0, 'diamond');
     expect(s.players[0].currency).toBe(3);
-    expect(s.players[0].life).toBe(18);
+    expect(s.players[0].life).toBe(19);
   });
 
   it('Diamond can kill its player (fixes A11)', () => {
-    const { state: s } = playNew(withPlayer(newGame(), 0, { life: 2 }), 0, 'diamond');
+    const { state: s } = playNew(withPlayer(newGame(), 0, { life: 1 }), 0, 'diamond');
     expect(s.status).toEqual({ kind: 'finished', winner: 1, reason: 'life' });
   });
 });
@@ -122,17 +120,18 @@ describe('leaders', () => {
     expect(s.players[0].hand.length).toBe(before + 1);
   });
 
-  it('Osama Bin Laden adds 1 to damage you deal to your opponent', () => {
-    const [s] = setLeader(newGame(), 0, 'osama-bin-laden');
-    expect(playNew(s, 0, 'artillery').state.players[1].life).toBe(20 - 6);
+  it('Attila the Hun adds 1 to damage you deal to your opponent', () => {
+    const [s] = setLeader(newGame(), 0, 'attila-the-hun');
+    const after = playNew(s, 0, 'sacrifice').state;
+    expect(after.players[1].life).toBe(20 - 3);
     // Not to yourself: Sacrifice still costs exactly 4.
-    expect(playNew(s, 0, 'sacrifice').state.players[0].life).toBe(16);
+    expect(after.players[0].life).toBe(16);
   });
 
-  it('Thomas Aquinas gains 3 life when you buy a card', () => {
+  it('Thomas Aquinas gains 2 life when you buy a card', () => {
     let [s] = setLeader(newGame(), 0, 'thomas-aquinas');
     s = withPlayer(s, 0, { currency: 3 });
-    expect(act(s, { type: 'buyBasic', player: 0, cardId: 'silver' }).players[0].life).toBe(23);
+    expect(act(s, { type: 'buyBasic', player: 0, cardId: 'silver' }).players[0].life).toBe(22);
   });
 
   it('Charlemagne: the second creature you attack with cannot be blocked', () => {
@@ -181,16 +180,19 @@ describe('leaders', () => {
     expect(act(s, { type: 'endTurn', player: 0 }).players[0].hand).toHaveLength(4 + 4);
   });
 
-  it('Socrates draws one more whenever a card effect makes you draw', () => {
+  it('Socrates draws one more whenever a card effect makes you draw two or more', () => {
     let [s] = setLeader(newGame(), 0, 'socrates');
     s = withDeck(s, 0, 5);
     expect(playNew(s, 0, 'university').state.players[0].hand).toHaveLength(4 + 3);
+    // Not for a single card (Dragon draws one).
+    const { state: s1 } = playCombat(s, [{ p: 0, card: 'dragon' }]);
+    expect(s1.players[0].hand).toHaveLength(4 + 1);
   });
 
-  it('Genghis Khan gives your cavalry +2/+1', () => {
+  it('Genghis Khan gives your cavalry +1/+1', () => {
     const [s0] = setLeader(newGame(), 0, 'genghis-khan');
     const { state: s, named } = playCombat(s0, [{ p: 0, card: 'horseman', as: 'h' }]);
-    expect([powerOf(s, named.h!), defenseOf(s, named.h!)]).toEqual([5, 3]);
+    expect([powerOf(s, named.h!), defenseOf(s, named.h!)]).toEqual([4, 3]);
   });
 
   it('Napoleon gives your creatures +2 power', () => {
@@ -203,11 +205,11 @@ describe('leaders', () => {
     expect(powerOf(s, named.theirs!)).toBe(2);
   });
 
-  it('Albert Einstein may resolve a cheap action twice', () => {
+  it('Albert Einstein may pay 1 life to resolve a cheap action an additional time', () => {
     const [s0] = setLeader(newGame(), 0, 'albert-einstein');
     let { state: s } = playNew(s0, 0, 'well');
     expect(s.pending.decision?.prompt).toBe('albert-einstein.again');
-    expect(decide(s, { options: ['yes'] }).state.players[0].life).toBe(24);
+    expect(decide(s, { options: ['yes'] }).state.players[0].life).toBe(20 + 2 - 1 + 2);
     expect(decide(s, { options: ['no'] }).state.players[0].life).toBe(22);
     // Not for actions costing more than 4.
     s = playNew(s0, 0, 'university').state;
@@ -248,8 +250,8 @@ describe('leaders', () => {
     expect(playNew(s, 0, 'well').state.players[0].hand).toHaveLength(5);
   });
 
-  it('Beethoven: cards in your shop cost 2 less, computed (fixes A5)', () => {
-    const [s] = setLeader(newGame(), 0, 'beethoven');
+  it('Henry George: cards in your shop cost 2 less, computed (fixes A5)', () => {
+    const [s] = setLeader(newGame(), 0, 'henry-george');
     const iid = s.players[0].shop[0]!;
     expect(costOf(s, iid)).toBe(0); // 2-cost card
     const bought = act(s, { type: 'buyShopCard', player: 0, iid });
@@ -259,8 +261,8 @@ describe('leaders', () => {
     expect(costOf(s, s.players[1].shop[0]!)).toBe(2);
   });
 
-  it('Eva: worshipping 10 times for 5 currency each wins the game', () => {
-    let [s, eva] = setLeader(newGame(), 0, 'eva');
+  it('The Ancient: worshipping 10 times for 5 currency each wins the game', () => {
+    let [s, eva] = setLeader(newGame(), 0, 'the-ancient');
     s = withPlayer(s, 0, { currency: 50 });
     for (let i = 0; i < 9; i++) s = act(s, { type: 'worship', player: 0 });
     expect(s.cards[eva]!.counters).toBe(9);
@@ -268,10 +270,10 @@ describe('leaders', () => {
     expect(s.status).toEqual({ kind: 'finished', winner: 0, reason: 'alternateWin' });
   });
 
-  it('worship needs Eva and 5 currency', () => {
+  it('worship needs The Ancient and 5 currency', () => {
     const s = withPlayer(newGame(), 0, { currency: 50 });
     expect(rejected(s, { type: 'worship', player: 0 })).toMatch(/cannot be worshipped/);
-    const [s2] = setLeader(withPlayer(newGame(), 0, { currency: 4 }), 0, 'eva');
+    const [s2] = setLeader(withPlayer(newGame(), 0, { currency: 4 }), 0, 'the-ancient');
     expect(rejected(s2, { type: 'worship', player: 0 })).toMatch(/Not enough/);
   });
 });
@@ -291,33 +293,41 @@ describe('actions', () => {
     expect(defsOf(s, s.players[0].discard)).toEqual(['well', 'silver']);
   });
 
-  it('Trade needs another card in hand', () => {
+  it("Albert Einstein's extra resolution of Trade discards another card", () => {
+    let [s] = setLeader(newGame(), 0, 'albert-einstein');
+    let ids: number[];
+    [s, ids] = giveMany(s, 0, ['well', 'raid']);
+    s = playNew(s, 0, 'trade').state;
+    s = decide(s, { cards: [ids[0]!] }).state;
+    s = decide(s, { options: ['yes'] }).state;
+    expect(s.pending.decision?.prompt).toBe('trade.discard');
+    s = decide(s, { cards: [ids[1]!] }).state;
+    expect(defsOf(s, s.players[0].discard)).toEqual(['well', 'silver', 'raid', 'silver']);
+  });
+
+  it('Trade can be played with an empty hand, and then does nothing', () => {
     const s = withPlayer(newGame(), 0, { hand: [] });
     const [s1, trade] = give(s, 0, 'trade');
-    expect(rejected(s1, { type: 'playCard', player: 0, iid: trade })).toMatch(/another card/);
+    const after = act(s1, { type: 'playCard', player: 0, iid: trade });
+    expect(after.pending.decision).toBeNull();
+    expect(after.players[0].discard).toEqual([]);
+    expect(after.players[0].hand).toEqual([]);
   });
 
-  it('Market: look at the top 5 of any pile, bottom some, then you may refresh', () => {
-    let { state: s } = playNew(newGame(), 0, 'market');
+  it('Market: look at the top two cards of any pile, then draw a card', () => {
+    let s = withDeck(newGame(), 0, 3);
+    s = playNew(s, 0, 'market').state;
     // Any pile, whatever your shop level.
     expect(s.pending.decision?.options).toEqual(['2', '3', '4', '5', '6', '7']);
-    s = decide(s, { options: ['2'] }).state;
-    const top5 = s.shopPiles[2].slice(0, 5);
-    expect(s.pending.decision?.cards).toEqual(top5);
-    s = decide(s, { cards: [top5[0]!, top5[1]!] }).state;
-    expect(s.shopPiles[2].slice(-2)).toEqual([top5[0], top5[1]]);
-    // A normal refresh, from a pile at or below your shop level, or none.
-    expect(s.pending.decision).toMatchObject({ prompt: 'market.refresh', options: ['no', '2'] });
-    const shop = s.players[0].shop;
-    expect(decide(s, { options: ['no'] }).state.players[0].shop).toEqual(shop);
-    s = decide(s, { options: ['2'] }).state;
-    expect(s.players[0].shop).toEqual(top5.slice(2, 5));
-  });
-
-  it('Market can look at a pile above your shop level', () => {
-    let { state: s } = playNew(newGame(), 0, 'market');
     s = decide(s, { options: ['7'] }).state;
-    expect(s.pending.decision?.cards).toEqual(s.shopPiles[7].slice(0, 5));
+    const top2 = s.shopPiles[7].slice(0, 2);
+    expect(s.pending.decision).toMatchObject({ options: ['ok'], revealed: top2 });
+    expect(viewFor(s, 0).decision?.revealed).toEqual(top2);
+    expect(viewFor(s, 1).decision?.revealed).toBeNull();
+    const hand = s.players[0].hand.length;
+    s = decide(s, { options: ['ok'] }).state;
+    expect(s.players[0].hand).toHaveLength(hand + 1);
+    expect(s.shopPiles[7].slice(0, 2)).toEqual(top2); // the pile is unchanged
   });
 
   it('Well gains 2 life', () => {
@@ -331,11 +341,17 @@ describe('actions', () => {
     expect(s.players[0].hand).toContain(ids[0]);
   });
 
-  it('Recall needs a non-empty discard pile', () => {
-    const [s, recall] = give(newGame(), 0, 'recall');
-    expect(rejected(s, { type: 'playCard', player: 0, iid: recall })).toMatch(
-      /discard pile is empty/,
-    );
+  it('Recall needs a non-currency card in your discard pile, and only offers those', () => {
+    const [s0, recall] = give(newGame(), 0, 'recall');
+    const noCards = /no non-currency cards/;
+    expect(rejected(s0, { type: 'playCard', player: 0, iid: recall })).toMatch(noCards);
+    let [s, silver] = give(s0, 0, 'silver', 'discard');
+    expect(rejected(s, { type: 'playCard', player: 0, iid: recall })).toMatch(noCards);
+    let knight: number;
+    [s, knight] = give(s, 0, 'knight', 'discard');
+    s = act(s, { type: 'playCard', player: 0, iid: recall });
+    expect(s.pending.decision?.cards).toEqual([knight]);
+    expect(s.pending.decision?.cards).not.toContain(silver);
   });
 
   it('Sacrifice deals 2 and costs you 4', () => {
@@ -343,10 +359,12 @@ describe('actions', () => {
     expect([s.players[0].life, s.players[1].life]).toEqual([16, 18]);
   });
 
-  it('Sacrifice that would kill both players wins it for the attacker (damage first)', () => {
+  it('Sacrifice that would kill both players loses it for the player (life loss first)', () => {
     let s = withPlayer(newGame(), 0, { life: 4 });
     s = withPlayer(s, 1, { life: 2 });
-    expect(playNew(s, 0, 'sacrifice').state.status).toMatchObject({ winner: 0 });
+    const after = playNew(s, 0, 'sacrifice').state;
+    expect(after.status).toMatchObject({ winner: 1 });
+    expect(after.players[1].life).toBe(2);
   });
 
   it('Merchant: cards in your shop cost 1 less this turn', () => {
@@ -367,6 +385,10 @@ describe('actions', () => {
     expect(viewFor(s, 1).decision?.revealed).toBeNull();
     s = decide(s, { cards: ids }).state;
     expect(s.players[1].discard).toEqual(ids);
+    expect(s.players[0].life).toBe(19);
+    // The life is lost even when no card is chosen.
+    s = playNew(s, 0, 'spy').state;
+    expect(decide(s, { cards: [] }).state.players[0].life).toBe(18);
   });
 
   it('Reason: gain a Silver or draw two', () => {
@@ -377,18 +399,20 @@ describe('actions', () => {
     expect(defsOf(silver, silver.players[0].discard)).toEqual(['silver']);
   });
 
-  it('Breakthrough sets your shop level for the turn and exiles itself', () => {
-    let iid: number;
-    let s: GameState;
-    ({ state: s, iid } = playNew(newGame(), 0, 'breakthrough'));
-    s = decide(s, { options: ['6'] }).state;
-    expect(effectiveShopLevel(s, 0)).toBe(6);
-    expect(s.exile).toContain(iid);
-    expect(applyAction(s, { type: 'refreshShop', player: 0, tier: 6, payment: 'free' }).ok).toBe(
-      true,
-    );
-    const next = act(s, { type: 'endTurn', player: 0 });
-    expect(effectiveShopLevel(next, 0)).toBe(2);
+  it('Inn discards any number of units from your hand and gains their total base health', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['knight', 'pikeman', 'well']);
+    s = playNew(s, 0, 'inn').state;
+    expect(s.pending.decision).toMatchObject({ cards: ids.slice(0, 2), min: 0, max: 2 });
+    s = decide(s, { cards: ids.slice(0, 2) }).state;
+    expect(s.players[0].discard).toEqual(expect.arrayContaining(ids.slice(0, 2)));
+    expect(s.players[0].life).toBe(26); // Knight 3 + Pikeman 3
+  });
+
+  it('Inn: discarding nothing gains nothing', () => {
+    let [s] = giveMany(newGame(), 0, ['knight']);
+    s = playNew(s, 0, 'inn').state;
+    s = decide(s, { cards: [] }).state;
+    expect(s.players[0].life).toBe(20);
   });
 
   it('Raid deals 2, and discarding cavalry draws two', () => {
@@ -402,13 +426,16 @@ describe('actions', () => {
     expect(s.players[0].hand).toHaveLength(4 + 2);
   });
 
-  it('Reform exiles a card from hand and draws three', () => {
-    let s = withDeck(newGame(), 0, 3);
-    s = playNew(s, 0, 'reform').state;
-    const exiled = s.players[0].hand[0]!;
-    s = decide(s, { cards: [exiled] }).state;
-    expect(s.exile).toContain(exiled);
-    expect(s.players[0].hand).toHaveLength(3 + 3);
+  it('Reform exiles any number of cards, gaining 1 life and 1 currency for each', () => {
+    let { state: s } = playNew(newGame(), 0, 'reform');
+    expect(s.pending.decision).toMatchObject({ min: 0, max: 4 });
+    const currency = s.players[0].currency;
+    const exiled = s.players[0].hand.slice(0, 2);
+    s = decide(s, { cards: exiled }).state;
+    expect(s.exile).toEqual(expect.arrayContaining(exiled));
+    expect(s.players[0].hand).toHaveLength(2);
+    expect(s.players[0].life).toBe(22);
+    expect(s.players[0].currency).toBe(currency + 2);
   });
 
   it('Upgrade exiles a non-currency card, then gains a card from your shop', () => {
@@ -430,47 +457,75 @@ describe('actions', () => {
     expect(rejected(s, { type: 'playCard', player: 0, iid: up })).toMatch(/non-currency/);
   });
 
-  it('Chapel exiles at least two cards and gains a Gold', () => {
-    let { state: s } = playNew(newGame(), 0, 'chapel');
-    expect(s.pending.decision).toMatchObject({ min: 2, max: 4 });
-    const [a, b] = s.players[0].hand as [number, number];
-    s = decide(s, { cards: [a, b] }).state;
-    expect(s.exile).toEqual(expect.arrayContaining([a, b]));
-    expect(defsOf(s, s.players[0].discard)).toEqual(['gold']);
+  it('Replenish discards your hand, then draws three', () => {
+    let s = withDeck(newGame(), 0, 3);
+    const hand = [...s.players[0].hand];
+    s = playNew(s, 0, 'replenish').state;
+    expect(s.players[0].discard).toEqual(expect.arrayContaining(hand));
+    expect(handDefs(s, 0)).toEqual(['well', 'well', 'well']);
   });
 
-  it('University gains 2 life and draws two', () => {
+  it('University draws two and gains 1 life', () => {
     const { state: s } = playNew(withDeck(newGame(), 0, 2), 0, 'university');
-    expect(s.players[0].life).toBe(22);
+    expect(s.players[0].life).toBe(21);
     expect(s.players[0].hand).toHaveLength(6);
   });
 
-  it('Redeploy returns up to two non-legendary creatures from your discard', () => {
-    let [s, ids] = giveMany(newGame(), 0, ['knight', 'dragon', 'swordsman'], 'discard');
-    s = playNew(s, 0, 'redeploy').state;
-    expect(s.pending.decision?.cards).toEqual([ids[0], ids[2]]);
-    s = decide(s, { cards: [ids[0]!, ids[2]!] }).state;
-    expect(defsOf(s, s.players[0].discard)).toEqual(['dragon']);
+  it('Plunder: discarding units with 6+ base power makes them exile the chosen currency', () => {
+    let [s, gold] = give(newGame(), 1, 'gold');
+    let units: number[];
+    [s, units] = giveMany(s, 0, ['knight', 'swordsman']); // 4 + 2 power
+    s = playNew(s, 0, 'plunder').state;
+    expect(s.pending.decision?.revealed).toEqual(s.players[1].hand);
+    expect(s.pending.decision?.cards).toContain(gold);
+    s = decide(s, { cards: [gold] }).state;
+    expect(s.pending.decision).toMatchObject({ cards: units, min: 0 });
+    s = decide(s, { cards: units }).state;
+    expect(s.exile).toContain(gold);
+    expect(s.players[0].discard).toEqual(expect.arrayContaining(units));
   });
 
-  it('Library: may discard the top card, then draw three', () => {
-    let [s, ids] = giveMany(newGame(), 0, ['knight', 'well', 'well', 'well'], 'deck');
+  it('Plunder: with less than 6 base power, they discard it', () => {
+    let [s, gold] = give(newGame(), 1, 'gold');
+    let knight: number;
+    [s, knight] = give(s, 0, 'knight');
+    s = playNew(s, 0, 'plunder').state;
+    s = decide(s, { cards: [gold] }).state;
+    s = decide(s, { cards: [knight] }).state;
+    expect(s.players[1].discard).toContain(gold);
+  });
+
+  it('Library: return two cards from your discard pile, or draw two', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['knight', 'well', 'dragon'], 'discard');
+    s = withDeck(s, 0, 2);
     s = playNew(s, 0, 'library').state;
-    expect(s.pending.decision?.cards).toEqual([ids[0]]);
-    expect(viewFor(s, 1).cards[ids[0]!]).toBeUndefined(); // the opponent doesn't see it
+    expect(s.pending.decision?.options).toEqual(['return', 'draw']);
+    expect(decide(s, { options: ['draw'] }).state.players[0].hand).toHaveLength(4 + 2);
+    s = decide(s, { options: ['return'] }).state;
+    expect(s.pending.decision).toMatchObject({ cards: ids, min: 2, max: 2 });
+    s = decide(s, { cards: [ids[0]!, ids[2]!] }).state;
+    expect(s.players[0].hand).toEqual(expect.arrayContaining([ids[0], ids[2]]));
+  });
+
+  it('Alchemy exiles a card and gains life equal to its cost plus 2', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['knight', 'the-messiah']);
+    s = playNew(s, 0, 'alchemy').state;
     s = decide(s, { cards: [ids[0]!] }).state;
-    expect(s.players[0].discard).toEqual([ids[0]]);
-    expect(handDefs(s, 0).filter((d) => d === 'well')).toHaveLength(3);
+    expect(s.exile).toContain(ids[0]);
+    expect(s.players[0].life).toBe(20 + 5 + 2);
+    // A card without a cost counts as 0.
+    s = playNew(s, 0, 'alchemy').state;
+    s = decide(s, { cards: [ids[1]!] }).state;
+    expect(s.players[0].life).toBe(27 + 2);
   });
 
-  it('Alchemy exiles a card, then gains 1 life per card in hand', () => {
-    let { state: s } = playNew(newGame(), 0, 'alchemy');
-    s = decide(s, { cards: [s.players[0].hand[0]!] }).state;
-    expect(s.players[0].life).toBe(20 + 3);
-  });
-
-  it('Artillery deals 5', () => {
-    expect(playNew(newGame(), 0, 'artillery').state.players[1].life).toBe(15);
+  it('Storm discards flying units from hand and deals their total base power', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['falcon', 'dragon', 'knight']);
+    s = playNew(s, 0, 'storm').state;
+    expect(s.pending.decision).toMatchObject({ cards: [ids[0], ids[1]], min: 0, max: 2 });
+    s = decide(s, { cards: [ids[0]!, ids[1]!] }).state;
+    expect(s.players[1].life).toBe(20 - 2 - 6);
+    expect(s.players[0].life).toBe(17); // discarding Dragon
   });
 
   it('Fires of industry draws to 7, discarding currency drawn', () => {
@@ -493,8 +548,11 @@ describe('actions', () => {
     expect(s.players[0].hand).toEqual([]);
   });
 
-  it('Free trade lets you buy from shop discard piles at or below your level', () => {
+  it('Free trade lets you buy from shop discard piles, whatever your shop level', () => {
     let s = act(newGame(), { type: 'refreshShop', player: 0, tier: 2, payment: 'free' });
+    const high = s.shopPiles[7][0]!;
+    s.shopPiles[7].shift();
+    s.shopDiscards[7].push(high);
     const discarded = s.shopDiscards[2][0]!;
     s = withPlayer(s, 0, { currency: 5 });
     expect(rejected(s, { type: 'buyFromShopDiscard', player: 0, iid: discarded })).toMatch(
@@ -510,5 +568,9 @@ describe('actions', () => {
     expect(s.players[0].discard).toContain(discarded);
     expect(s.shopDiscards[2]).not.toContain(discarded);
     expect(s.players[0].currency).toBe(5 - getCardDef(s.cards[discarded]!.defId).cost!);
+    s = withPlayer(s, 0, { currency: 7 });
+    expect(s.players[0].shopLevel).toBe(2);
+    s = act(s, { type: 'buyFromShopDiscard', player: 0, iid: high });
+    expect(s.players[0].discard).toContain(high);
   });
 });

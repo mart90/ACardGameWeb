@@ -27,7 +27,7 @@ export type RemovalReason =
   | 'followedHost'
   /** A keyword such as exileWhenBlocked. */
   | 'keyword'
-  /** A card effect (Snipe, Rout, Vigilance, Wololo, …). */
+  /** A card effect (Snipe, Rout, Vigilance, Charm, …). */
   | 'effect'
   /** Normal end-of-combat cleanup. */
   | 'combatEnded';
@@ -46,7 +46,7 @@ export interface LaneOutcome {
   blocked: boolean;
   /** Damage prevented by an effect (Castle). */
   prevented: boolean;
-  /** Damage to the defending player, before damage bonuses (Osama Bin Laden). */
+  /** Damage to the defending player, before damage bonuses (Attila the Hun). */
   damage: number;
 }
 
@@ -77,7 +77,7 @@ export type GameEvent =
       from: ZoneName;
       to: ZoneName;
     }
-  /** A new card was created (Silver, Gold, Sauron). */
+  /** A new card was created (Silver, Gold, The Messiah). */
   | { type: 'cardGained'; player: PlayerId; iid: InstanceId; defId: string; to: ZoneName }
   /** Imitate entered play as a copy of `of`, a unit with id `defId`. */
   | {

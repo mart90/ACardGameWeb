@@ -200,7 +200,7 @@ describe('blocking', () => {
     expect(tryBlock('archer')).toBe(true);
   });
 
-  it('taunt: an unblocked taunt attacker must be blocked first, if the blocker can', () => {
+  it('taunt: a taunt attacker must be (successfully) blocked first, if the blocker can', () => {
     let { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'champion', as: 'champ' },
       { p: 0, card: 'swordsman', as: 'sword' },
@@ -212,10 +212,17 @@ describe('blocking', () => {
       /must block champion first/,
     );
 
+    // One Swordsman doesn't block Champion (4/5), so the next blocker must still go there.
     s = act(s, { type: 'playCard', player: 1, iid: b1, target: named.champ! });
     s = act(s, { type: 'pass', player: 0 });
     let b2: number;
     [s, b2] = give(s, 1, 'swordsman');
+    expect(playTargets(s, 1, b2)).toEqual([named.champ]);
+    // Tree of life (1/10) blocks it; then other attackers can be blocked.
+    let tree: number;
+    [s, tree] = give(s, 1, 'tree-of-life');
+    s = act(s, { type: 'playCard', player: 1, iid: tree, target: named.champ! });
+    s = act(s, { type: 'pass', player: 0 });
     expect(playTargets(s, 1, b2).sort()).toEqual([named.champ, named.sword].sort());
   });
 
@@ -249,8 +256,8 @@ describe('combat resolution', () => {
     ['knight', ['swordsman'], { blocked: false, damage: 4 }], // 4/3 vs 2/2: neither condition
     ['swordsman', ['pikeman'], { blocked: true, damage: 0 }], // power 2 < block defense 3
     ['knight', ['swordsman', 'squire'], { blocked: true, damage: 0 }], // def 3 <= power 2+1
-    ['catapult', ['swordsman'], { blocked: true, damage: 3 }], // trample: 5 - 2
-    ['catapult', ['tree-of-life'], { blocked: true, damage: 0 }], // trample fully absorbed
+    ['catapult', ['swordsman'], { blocked: true, damage: 3 }], // overwhelming: 5 - 2
+    ['catapult', ['tree-of-life'], { blocked: true, damage: 0 }], // overwhelming fully absorbed
     ['trebuchet', ['swordsman', 'squire'], { blocked: true, damage: 3 }], // 7 - (2+2)
   ];
 
@@ -259,10 +266,13 @@ describe('combat resolution', () => {
       { p: 0, card: attacker },
       ...blockers.map((card) => ({ p: 1 as const, card, target: 0 })),
     ]);
-    expect(laneOutcome(s, s.combat!.attackers[0]!)).toMatchObject(expected);
-    const before = s.players[1].life; // Tree of life gains life when it blocks.
+    const outcome = laneOutcome(s, s.combat!.attackers[0]!);
+    expect(outcome).toMatchObject(expected);
+    const before = s.players[1].life;
+    // Tree of life gains life equal to the blocked unit's power when it blocks successfully.
+    const gain = blockers.includes('tree-of-life') && outcome.blocked ? outcome.power : 0;
     const { state: after, events } = resolveCombat(s);
-    expect(after.players[1].life).toBe(before - expected.damage);
+    expect(after.players[1].life).toBe(before - expected.damage + gain);
     expect(events.find((e) => e.type === 'laneResolved')).toMatchObject({ outcome: expected });
   });
 
@@ -313,7 +323,7 @@ describe('combat resolution', () => {
     const { state: s, named } = playCombat(newGame(), [{ p: 0, card: 'assassin', as: 'a' }]);
     const after = resolveCombat(s).state;
     expect(after.players[0].played).toContain(named.a);
-    expect(after.players[1].life).toBe(15);
+    expect(after.players[1].life).toBe(14);
   });
 
   it('lethal combat damage ends the game', () => {
@@ -365,11 +375,11 @@ describe('attached supports', () => {
       const [s1, iid] = give(s, p, card);
       return playTargets(s1, p, iid).sort();
     };
-    expect(targetsFor(0, 'engineering')).toEqual([named.cat]); // siege only
+    expect(targetsFor(0, 'siege-engineers')).toEqual([named.cat]); // siege only
     expect(targetsFor(0, 'lifelink')).toEqual([named.sword]); // friendly, non-siege
     expect(targetsFor(0, 'vigilance')).toEqual([named.sword, named.cat].sort()); // friendly
-    expect(targetsFor(0, 'wololo')).toEqual([named.squire]); // enemy only
-    expect(targetsFor(1, 'wololo')).toEqual([named.sword, named.cat].sort());
+    expect(targetsFor(0, 'charm')).toEqual([named.squire]); // enemy only
+    expect(targetsFor(1, 'charm')).toEqual([named.sword, named.cat].sort());
   });
 
   it('Wings grants flying (fixes A1), which changes who can block', () => {

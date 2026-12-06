@@ -31,7 +31,7 @@ export function trackKnowledge(s: GameState, events: readonly GameEvent[]): void
   for (const e of events) {
     switch (e.type) {
       case 'cardsRevealed':
-        // A reveal shows the whole hand (Spy, Scout, Falcon): everything in it becomes known.
+        // A reveal shows the whole hand (Spy, Scout, Plunder): everything in it becomes known.
         if (e.iids && e.owner !== e.to) {
           s.players[e.owner].knownByOpponent = e.iids
             .map(defIdOf)

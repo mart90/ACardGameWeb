@@ -20,6 +20,11 @@ export interface GameCardProps {
    * id may only be on screen once, or Motion hides one of them.
    */
   travels?: boolean;
+  /**
+   * Show the card in the inspector while the pointer is over it (default). Your hand turns this
+   * off: it decides which card the pointer is on itself (see Fan).
+   */
+  inspectOnHover?: boolean;
 }
 
 /**
@@ -34,6 +39,7 @@ export function GameCard({
   onHoverChange,
   badge,
   travels = true,
+  inspectOnHover = true,
   ...states
 }: GameCardProps) {
   const hover = useGame((s) => s.hover);
@@ -62,11 +68,11 @@ export function GameCard({
         badge={badge ?? counters}
         onClick={onClick}
         onPointerEnter={() => {
-          hover({ defId: card.defId, iid });
+          if (inspectOnHover) hover({ defId: card.defId, iid });
           onHoverChange?.(true);
         }}
         onPointerLeave={() => {
-          hover(null);
+          if (inspectOnHover) hover(null);
           onHoverChange?.(false);
         }}
         {...states}

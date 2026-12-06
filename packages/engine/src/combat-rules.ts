@@ -14,9 +14,23 @@ function attachedTo(s: GameState, creature: InstanceId): InstanceId[] {
   return s.combat?.attachments[creature] ?? [];
 }
 
+/**
+ * Does `source` leave `creature` alone? A unit that ignores enemy supports (Falcon) isn't affected
+ * by support cards whose owner isn't the unit's owner: no stat changes, attachments, damage
+ * prevention or choosing it.
+ */
+export function unaffectedBy(s: GameState, creature: InstanceId, source: InstanceId): boolean {
+  return (
+    hasKeyword(s, creature, 'ignoresEnemySupports') &&
+    defOf(s, source).type === 'support' &&
+    instance(s, source).owner !== instance(s, creature).owner
+  );
+}
+
 function statModTotal(s: GameState, creature: InstanceId, stat: 'power' | 'defense'): number {
   let total = 0;
   for (const source of activeSources(s)) {
+    if (unaffectedBy(s, creature, source)) continue;
     const mod = getAbility(instance(s, source).defId)?.statMod?.(s, source, creature);
     total += mod?.[stat] ?? 0;
   }
@@ -100,8 +114,8 @@ function checkBlockIgnoringTaunt(s: GameState, b: Blocker, attacker: InstanceId)
 
 /**
  * Can `blocker` (a creature in the defender's hand) block `attacker`? Taunt: while an attacking
- * taunt creature has no blockers, the defender must block it first, if this blocker is able to.
- * `as` checks Imitate as a copy of that unit.
+ * taunt creature isn't blocked (its lane wouldn't resolve as blocked right now), the defender
+ * must block it first, if this blocker is able to. `as` checks Imitate as a copy of that unit.
  */
 export function checkBlock(
   s: GameState,
@@ -117,7 +131,7 @@ export function checkBlock(
   const mustBlock = combat.attackers.find(
     (a) =>
       hasKeyword(s, a, 'taunt') &&
-      combat.blockers[a]!.length === 0 &&
+      !laneOutcome(s, a).blocked &&
       checkBlockIgnoringTaunt(s, b, a) === null,
   );
   return mustBlock === undefined ? null : `You must block ${nameOf(s, mustBlock)} first`;
@@ -149,41 +163,58 @@ export function checkAttach(
   if (spec.excludesSubtype && types.includes(spec.excludesSubtype)) {
     return `Can't attach to a ${spec.excludesSubtype} creature`;
   }
+  if (creatureOwner !== owner && hasKeyword(s, creature, 'ignoresEnemySupports')) {
+    return "Your support cards don't affect that unit";
+  }
   return null;
 }
 
-/** Extra defense a creature gets in a lane against a specific opponent (Pikeman vs cavalry). */
-function laneDefense(s: GameState, self: InstanceId, opponents: InstanceId[]): number {
+/**
+ * Extra stats a creature gets in a lane from fighting the units on the other side (Pikeman vs
+ * cavalry): the largest bonus against any one of them, not one per opponent.
+ */
+function laneBonus(
+  s: GameState,
+  self: InstanceId,
+  opponents: InstanceId[],
+  stat: 'power' | 'defense',
+): number {
   const ability = getAbility(instance(s, self).defId);
-  if (!ability?.laneDefense) return 0;
-  return Math.max(0, ...opponents.map((o) => ability.laneDefense!(s, self, o)));
+  if (!ability?.laneMod) return 0;
+  return Math.max(0, ...opponents.map((o) => ability.laneMod!(s, self, o)?.[stat] ?? 0));
 }
 
 /** Is the lane damage of this attacking creature prevented (Castle)? */
 export function isDamagePrevented(s: GameState, attacker: InstanceId): boolean {
   return activeSources(s).some(
-    (src) => getAbility(instance(s, src).defId)?.preventsDamageFrom?.(s, src, attacker) === true,
+    (src) =>
+      !unaffectedBy(s, attacker, src) &&
+      getAbility(instance(s, src).defId)?.preventsDamageFrom?.(s, src, attacker) === true,
   );
 }
 
 /**
  * How an attacking creature's lane resolves right now. It is blocked if its power is less than
  * the blockers' total defense, or its defense is at most the blockers' total power. Unblocked, it
- * deals its power; blocked with trample, it deals power minus total blocker defense.
+ * deals its power; blocked while overwhelming, it deals power minus total blocker defense.
  */
 export function laneOutcome(s: GameState, attacker: InstanceId): LaneOutcome {
   const blockers = [...(s.combat?.blockers[attacker] ?? [])];
-  const power = powerOf(s, attacker);
-  const defense = defenseOf(s, attacker) + laneDefense(s, attacker, blockers);
+  const power = powerOf(s, attacker) + laneBonus(s, attacker, blockers, 'power');
+  const defense = defenseOf(s, attacker) + laneBonus(s, attacker, blockers, 'defense');
   // Each blocker adds its own power; one weakened below 0 doesn't cancel out another's.
-  const blockPower = blockers.reduce((sum, b) => sum + powerOf(s, b), 0);
+  const blockPower = blockers.reduce(
+    (sum, b) => sum + powerOf(s, b) + laneBonus(s, b, [attacker], 'power'),
+    0,
+  );
   const blockDefense = blockers.reduce(
-    (sum, b) => sum + defenseOf(s, b) + laneDefense(s, b, [attacker]),
+    (sum, b) => sum + defenseOf(s, b) + laneBonus(s, b, [attacker], 'defense'),
     0,
   );
   const blocked = blockers.length > 0 && (power < blockDefense || defense <= blockPower);
   let damage = power;
-  if (blocked) damage = hasKeyword(s, attacker, 'trample') ? Math.max(0, power - blockDefense) : 0;
+  if (blocked)
+    damage = hasKeyword(s, attacker, 'overwhelming') ? Math.max(0, power - blockDefense) : 0;
   const prevented = damage > 0 && isDamagePrevented(s, attacker);
   if (prevented) damage = 0;
   return {

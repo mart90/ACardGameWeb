@@ -1,9 +1,24 @@
 import { cardFace, typeLine } from '@acg/content';
 import type { CSSProperties, MouseEventHandler } from 'react';
 import { SwordIcon, TypeIcon } from '../icons/Icons';
-import styles from './Card.module.css';
-import { NAME_SIZES, useNameSize } from './nameSize';
+import { CARD_ART } from './art';
+import classic from './Card.module.css';
+import { useCardStyle, type CardStyle } from './cardStyle';
+import { NAME_SIZES, nameScale, useNameSize } from './nameSize';
 import { RulesText } from './RulesText';
+import cathedral from './styles/cathedral.module.css';
+import heraldry from './styles/heraldry.module.css';
+import ironbound from './styles/ironbound.module.css';
+import manuscript from './styles/manuscript.module.css';
+
+/** Each style is a complete stylesheet for the same markup (same class names). */
+const STYLESHEETS: Record<CardStyle, CSSModuleClasses> = {
+  classic,
+  manuscript,
+  heraldry,
+  ironbound,
+  cathedral,
+};
 
 /** Width only: every size uses the same card design. */
 export type CardSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -33,13 +48,17 @@ export interface CardProps {
 }
 
 /** Shorter rules text gets a larger font, so it stays readable on smaller cards. */
-function textLengthClass(text: string): string {
+function textLengthClass(styles: CSSModuleClasses, text: string): string {
   if (text.length <= 60) return styles.textShort!;
   if (text.length <= 115) return styles.textMedium!;
   return styles.textLong!;
 }
 
-function deltaClass(value: number | null | undefined, printed: number | null | undefined) {
+function deltaClass(
+  styles: CSSModuleClasses,
+  value: number | null | undefined,
+  printed: number | null | undefined,
+) {
   if (value === undefined || value === null || printed === undefined || printed === null) return '';
   if (value > printed) return styles.buffed!;
   if (value < printed) return styles.debuffed!;
@@ -69,8 +88,11 @@ export function Card({
   style,
 }: CardProps) {
   const { def, name, text } = cardFace(cardId);
+  const art = CARD_ART[cardId];
+  const cardStyle = useCardStyle();
+  const styles = STYLESHEETS[cardStyle];
   // Long names get a smaller font, so they stay on one line.
-  const [nameRef, nameSize] = useNameSize(name);
+  const [nameRef, nameSize] = useNameSize(name, cardStyle);
   const shownCost = cost === undefined ? def.cost : cost;
   const shownPower = power ?? def.power;
   const shownDefense = defense ?? def.defense;
@@ -107,13 +129,13 @@ export function Card({
     <div className={styles.frame}>
       {/* Top-left: what the card is worth when played (currency only). */}
       {def.type === 'currency' && (
-        <div className={styles.value} title="Value">
+        <div className={styles.value} title="Value" data-value={shownValue}>
           {shownValue}
         </div>
       )}
       {/* Top-right: what it costs to buy. A lower cost is good news, so the delta is inverted. */}
       {shownCost !== null && (
-        <div className={`${styles.cost} ${deltaClass(def.cost, shownCost)}`} title="Cost">
+        <div className={`${styles.cost} ${deltaClass(styles, def.cost, shownCost)}`} title="Cost">
           {shownCost}
         </div>
       )}
@@ -121,19 +143,29 @@ export function Card({
       <div className={styles.name}>
         <span
           ref={nameRef}
-          style={nameSize === NAME_SIZES[0] ? undefined : { fontSize: `${nameSize}cqw` }}
+          style={nameSize === NAME_SIZES[0] ? undefined : { fontSize: `${nameScale(nameSize)}em` }}
         >
           {name}
         </span>
       </div>
 
-      <div className={styles.art}>
-        <TypeIcon type={def.type} className={styles.artGlyph} />
+      <div className={`${styles.art} ${art ? (styles.hasArt ?? '') : ''}`}>
+        {art ? (
+          <img
+            className={styles.artImage}
+            src={art.src}
+            alt=""
+            draggable={false}
+            style={{ objectPosition: art.focus }}
+          />
+        ) : (
+          <TypeIcon type={def.type} className={styles.artGlyph} />
+        )}
         {badge && <div className={styles.badge}>{badge}</div>}
       </div>
 
       {text && (
-        <div className={`${styles.text} ${textLengthClass(text)}`}>
+        <div className={`${styles.text} ${textLengthClass(styles, text)}`}>
           <p>
             <RulesText text={text} />
           </p>
@@ -143,7 +175,9 @@ export function Card({
       {/* Footer: creature stats flank the type line, so nothing overlaps the rules text. */}
       <div className={styles.footer}>
         {isCreature && (
-          <div className={`${styles.stat} ${styles.power} ${deltaClass(shownPower, def.power)}`}>
+          <div
+            className={`${styles.stat} ${styles.power} ${deltaClass(styles, shownPower, def.power)}`}
+          >
             <SwordIcon className={styles.statGlyph} />
             <span>{shownPower}</span>
           </div>
@@ -151,7 +185,7 @@ export function Card({
         <div className={styles.typeLine}>{typeLine(def)}</div>
         {isCreature && (
           <div
-            className={`${styles.stat} ${styles.defense} ${deltaClass(shownDefense, def.defense)}`}
+            className={`${styles.stat} ${styles.defense} ${deltaClass(styles, shownDefense, def.defense)}`}
           >
             <span>{shownDefense}</span>
           </div>
@@ -167,6 +201,7 @@ export function Card({
       style={style}
       aria-label={label}
       aria-pressed={selected}
+      data-card-style={cardStyle}
       onClick={onClick}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
@@ -179,6 +214,7 @@ export function Card({
       style={style}
       role="img"
       aria-label={label}
+      data-card-style={cardStyle}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
@@ -189,6 +225,7 @@ export function Card({
 
 /** The back of a card, for decks and the opponent's hand. */
 export function CardBack({ size = 'md', count }: { size?: CardSize; count?: number }) {
+  const styles = STYLESHEETS[useCardStyle()];
   return (
     <div className={`${styles.card} ${styles[size]} ${styles.back}`} aria-label="Face-down card">
       <div className={styles.backFrame}>

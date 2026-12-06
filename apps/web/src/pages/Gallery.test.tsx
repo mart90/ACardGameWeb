@@ -27,8 +27,8 @@ describe('Gallery', () => {
     expect(screen.getByText('1 card')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Any cost' }));
     fireEvent.click(screen.getByRole('button', { name: 'Leaders' }));
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'trample' } });
-    expect(screen.getByText('3 cards')).toBeTruthy(); // Sauron, Catapult, Trebuchet
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'overwhelming' } });
+    expect(screen.getByText('3 cards')).toBeTruthy(); // Catapult, Trebuchet, Pegasus
   });
 
   it('shows the selected card in the inspector with its glossary entries', () => {
@@ -38,6 +38,21 @@ describe('Gallery', () => {
     const details = screen.getByRole('complementary', { name: 'Dragon details' });
     expect(within(details).getByText('Costs 7')).toBeTruthy();
     expect(within(details).getByText('Flying')).toBeTruthy();
+  });
+
+  it('switches the card style for every card, and remembers it', () => {
+    render(<Gallery />);
+    const knight = () =>
+      galleryCards().find((b) => b.getAttribute('aria-label')!.startsWith('Knight'))!;
+    expect(knight().dataset.cardStyle).toBe('classic');
+    const picker = screen.getByRole('group', { name: 'Card style' });
+    const cathedral = within(picker).getByRole('button', { name: 'Cathedral' });
+    fireEvent.click(cathedral);
+    expect(cathedral.getAttribute('aria-pressed')).toBe('true');
+    expect(knight().dataset.cardStyle).toBe('cathedral');
+    expect(localStorage.getItem('acg.cardStyle')).toBe('cathedral');
+    fireEvent.click(within(picker).getByRole('button', { name: 'Classic' }));
+    expect(knight().dataset.cardStyle).toBe('classic');
   });
 });
 
@@ -61,7 +76,7 @@ describe('Card', () => {
 
   it('bolds keywords in rules text with a tooltip', () => {
     render(<Card cardId="trebuchet" />);
-    const keyword = screen.getByText('Trample');
+    const keyword = screen.getByText('Overwhelming');
     expect(keyword.tagName).toBe('STRONG');
     expect(keyword.getAttribute('title')).toMatch(/power minus/);
   });

@@ -18,10 +18,10 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   { id: 'ranged', term: 'Ranged', text: 'Can block flying units.', matches: ['ranged'] },
   {
-    id: 'trample',
-    term: 'Trample',
+    id: 'overwhelming',
+    term: 'Overwhelming',
     text: "When blocked, still deals its power minus the blockers' total health.",
-    matches: ['trample'],
+    matches: ['overwhelming'],
   },
   {
     id: 'taunt',
@@ -102,12 +102,13 @@ export function typeLine(def: CardDef): string {
 }
 
 const KEYWORD_GLOSSARY: Record<Keyword, string | null> = {
-  trample: 'trample',
+  overwhelming: 'overwhelming',
   taunt: 'taunt',
   cannotBlock: 'cannotBlock',
   onlyBlockableByRanged: 'ranged',
   canBlockFlying: 'flying',
   exileWhenBlocked: 'exile',
+  ignoresEnemySupports: null,
 };
 
 /** Glossary entries relevant to a card: from its data and from words in its rules text. */

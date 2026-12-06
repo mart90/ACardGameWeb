@@ -11,12 +11,14 @@ export type SupportKind = 'instant' | 'permanent' | 'attached';
 
 /** Static combat keywords, read by the combat code (phase 2). Never check card ids for rules. */
 export type Keyword =
-  | 'trample'
+  | 'overwhelming'
   | 'taunt'
   | 'cannotBlock'
   | 'onlyBlockableByRanged'
   | 'canBlockFlying'
-  | 'exileWhenBlocked';
+  | 'exileWhenBlocked'
+  /** The opponent's support cards don't affect it (Falcon). */
+  | 'ignoresEnemySupports';
 
 /** Data for attached supports (equipment): what they can attach to and the static bonus they give. */
 export interface AttachSpec {

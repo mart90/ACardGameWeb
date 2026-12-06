@@ -3,6 +3,7 @@ import type { CardType } from '@acg/engine';
 import { CARD_LIBRARY } from '@acg/engine';
 import { useMemo, useRef, useState } from 'react';
 import { Card, CardBack, type CardSize } from '../components/card/Card';
+import { CARD_STYLES, setCardStyle, useCardStyle } from '../components/card/cardStyle';
 import { CardInspector } from '../components/inspector/CardInspector';
 import styles from './Gallery.module.css';
 
@@ -45,6 +46,7 @@ export function Gallery() {
   const [size, setSize] = useState<CardSize>('md');
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const cardStyle = useCardStyle();
   const glossary = useRef<HTMLDialogElement>(null);
 
   const cards = useMemo(() => {
@@ -130,6 +132,25 @@ export function Gallery() {
         <button type="button" className={styles.chip} onClick={() => glossary.current?.showModal()}>
           Glossary
         </button>
+
+        <div className={styles.styleRow} role="group" aria-label="Card style">
+          <span className={styles.styleLabel}>Card style</span>
+          {CARD_STYLES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={styles.chip}
+              aria-pressed={cardStyle === s.id}
+              title={s.description}
+              onClick={() => setCardStyle(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+          <span className={styles.styleNote}>
+            {CARD_STYLES.find((s) => s.id === cardStyle)!.description}. Also used in games.
+          </span>
+        </div>
       </div>
 
       <div className={styles.body}>

@@ -64,8 +64,10 @@ export function requestDecision(ctx: Ctx, req: DecisionRequest): void {
     return;
   }
 
-  if (revealed.length > 0) {
-    const owner = instance(ctx.s, revealed[0]!).owner ?? req.player;
+  // A reveal of someone's cards (Spy, Scout, Plunder). Shop pile cards (Market) belong to nobody:
+  // the decision shows them to the decider, and there's no hand knowledge to update.
+  const owner = revealed.length > 0 ? instance(ctx.s, revealed[0]!).owner : null;
+  if (owner !== null) {
     emit(ctx, {
       type: 'cardsRevealed',
       to: req.player,
@@ -151,5 +153,6 @@ const CORE_HANDLERS: Record<string, Handler> = {
   },
   'core:afterPlay': (ctx, data) => afterPlay(ctx, data.player as PlayerId),
   'core:resolveCombat': (ctx) => resolveLanes(ctx),
+  'core:endOfCombat': (ctx) => fire(ctx, 'onCombatEnd'),
   'core:cleanupCombat': (ctx, data) => cleanupCombat(ctx, data.damage as number),
 };

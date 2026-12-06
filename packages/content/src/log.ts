@@ -73,7 +73,7 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
       const o = e.outcome;
       const name = card(o.attacker);
       if (o.prevented) return `${name}'s damage is prevented.`;
-      if (o.blocked && o.damage > 0) return `${name} is blocked but tramples for ${o.damage}.`;
+      if (o.blocked && o.damage > 0) return `${name} is blocked but overwhelms for ${o.damage}.`;
       if (o.blocked) return `${name} is blocked.`;
       return o.damage > 0 ? `${name} deals ${o.damage}.` : `${name} deals no damage.`;
     }
@@ -101,8 +101,6 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
       switch (e.effect.kind) {
         case 'shopDiscount':
           return `${who(e.player)}'s shop costs ${e.effect.amount} less this turn.`;
-        case 'shopLevel':
-          return `${who(e.player)}'s shop is level ${e.effect.level} this turn.`;
         case 'freeTrade':
           return `${who(e.player)} can buy from shop discard piles this turn.`;
       }

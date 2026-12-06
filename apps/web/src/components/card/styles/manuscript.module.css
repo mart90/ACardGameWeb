@@ -1,0 +1,560 @@
+/*
+ * Manuscript: an illuminated page. Vellum with foxed edges, a ruled border in the card type's ink,
+ * a miniature for the art and a square for the cost ruled the same way, rules text written
+ * straight on the page, and a gold coin for currency. Same markup and positions as the classic
+ * card (Card.tsx). All sizes are in cqw (percent of the card's width).
+ */
+
+.card {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ms-ink);
+  text-align: left;
+  flex: none;
+  transition:
+    transform var(--duration-medium) var(--ease-out),
+    filter var(--duration-medium) var(--ease-out);
+
+  --ms-ink: #2a1a0c;
+  --ms-ink-soft: #6a4a28;
+  --ms-gold: #c99a2e;
+  --ms-gold-hi: #f3d77c;
+  --ms-gold-lo: #7d5a14;
+  --ms-vellum: #f1e4c3;
+  --ms-vellum-dark: #dcc591;
+  --ms-rubric: #a3241a;
+  /* Centre of the title line, from the card top: the coins are centred on it. */
+  --ms-title-mid: 10.85cqw;
+}
+
+.xs {
+  width: var(--card-w-xs);
+}
+.sm {
+  width: var(--card-w-sm);
+}
+.md {
+  width: var(--card-w-md);
+}
+.lg {
+  width: var(--card-w-lg);
+}
+
+/* The ink of each card type: gold leaf, lapis, tyrian purple, vermilion, verdigris. */
+.currency {
+  --tc: #b8861f;
+}
+.action {
+  --tc: #2b55a3;
+}
+.leader {
+  --tc: #6f2a72;
+}
+.creature {
+  --tc: #b2331f;
+}
+.support {
+  --tc: #2b7656;
+}
+
+.frame {
+  --frame-shadow: inset 0 0 0 0.5cqw #3d2711, inset 0 0 3.5cqw rgb(110 70 20 / 0.45);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqw;
+  padding: 5.4cqw 5.6cqw 5cqw;
+  border-radius: 2.2cqw;
+  background:
+    /* Foxing towards the edges. */
+    radial-gradient(ellipse 85% 75% at 50% 45%, transparent 50%, rgb(120 78 24 / 0.32) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 48cqw 48cqw,
+    linear-gradient(172deg, #f5e9cc, var(--ms-vellum) 45%, #e4cf9f);
+  box-shadow: var(--frame-shadow), var(--shadow-card);
+  overflow: hidden;
+  /*
+   * No transition on box-shadow: animating the big blurred shadows and glows repaints them on
+   * every frame, which made Chrome use a lot of CPU and GPU just from moving through your hand.
+   */
+}
+
+/* The ruled border in the type's ink: a heavy and a fine rule, with lozenges at the midpoints. */
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--tc);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 630 880'%3E%3Cg fill='none' stroke='%23000'%3E%3Crect x='17' y='17' width='596' height='846' rx='8' stroke-width='7'/%3E%3Crect x='29' y='29' width='572' height='822' rx='4' stroke-width='2.2'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Cpath d='M315 6l13 14-13 14-13-14z'/%3E%3Cpath d='M315 846l13 14-13 14-13-14z'/%3E%3Cpath d='M6 440l14-13 14 13-14 13z'/%3E%3Cpath d='M596 440l14-13 14 13-14 13z'/%3E%3C/g%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 630 880'%3E%3Cg fill='none' stroke='%23000'%3E%3Crect x='17' y='17' width='596' height='846' rx='8' stroke-width='7'/%3E%3Crect x='29' y='29' width='572' height='822' rx='4' stroke-width='2.2'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Cpath d='M315 6l13 14-13 14-13-14z'/%3E%3Cpath d='M315 846l13 14-13 14-13-14z'/%3E%3Cpath d='M6 440l14-13 14 13-14 13z'/%3E%3Cpath d='M596 440l14-13 14 13-14 13z'/%3E%3C/g%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+/* Gilded corner bosses (hidden under the coins and stats where those sit). */
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 630 880'%3E%3Cdefs%3E%3Cg id='q' fill='%23d4a83a' stroke='%236e4d10' stroke-width='2'%3E%3Ccircle cx='0' cy='-9' r='8'/%3E%3Ccircle cx='9' cy='0' r='8'/%3E%3Ccircle cx='0' cy='9' r='8'/%3E%3Ccircle cx='-9' cy='0' r='8'/%3E%3Ccircle r='6' fill='%23f3d77c'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23q' x='23' y='23'/%3E%3Cuse href='%23q' x='607' y='23'/%3E%3Cuse href='%23q' x='23' y='857'/%3E%3Cuse href='%23q' x='607' y='857'/%3E%3Cg fill='%23f3d77c' stroke='%236e4d10' stroke-width='1.5'%3E%3Ccircle cx='315' cy='20' r='4'/%3E%3Ccircle cx='315' cy='860' r='4'/%3E%3Ccircle cx='20' cy='440' r='4'/%3E%3Ccircle cx='610' cy='440' r='4'/%3E%3C/g%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+.frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Name: small capitals in ink. */
+
+.name {
+  min-height: 11.5cqw;
+  padding: 0 14cqw 0.6cqw;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  text-align: var(--card-text-align, center);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-weight: 400;
+  font-size: 8.4cqw;
+  line-height: 1.05;
+  color: var(--ms-ink);
+  /* A ruled line under the name, thinning out at both ends. */
+  background: linear-gradient(90deg, transparent, var(--tc) 22%, var(--tc) 78%, transparent) bottom
+    center / 78% 0.3cqw no-repeat;
+}
+
+/*
+ * Cost (top-right): a square ruled straight onto the page, a heavy and a fine rule in the type's ink
+ * like the card's border, with the number in ink; centred on the title line. (Previous versions: a
+ * vellum plaque with a gold rule; a small framed square like the miniature.)
+ */
+.frame > .cost {
+  position: absolute;
+  top: calc(var(--ms-title-mid) - 5.5cqw);
+  right: 5.6cqw;
+  z-index: 3;
+}
+.cost {
+  width: 11cqw;
+  height: 11cqw;
+  display: grid;
+  place-items: center;
+  border: 0.45cqw solid var(--tc);
+  color: var(--ms-ink);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 7cqw;
+  line-height: 1;
+  /* Cinzel's figures sit 0.05em high in their line box: padding moves them down by half its size. */
+  padding-top: 0.1em;
+}
+
+/* The fine inner rule. */
+.cost::before {
+  content: '';
+  position: absolute;
+  inset: 0.45cqw;
+  border: 0.18cqw solid var(--tc);
+}
+/* Corner badge inside the miniature (gallery copy counts, worship counters). */
+.badge {
+  position: absolute;
+  top: 2.4cqw;
+  right: 2.4cqw;
+  z-index: 2;
+  padding: 0.4cqw 2.2cqw;
+  border-radius: 1cqw;
+  background: var(--ms-vellum);
+  box-shadow: 0 0 0 0.35cqw var(--ms-gold-lo);
+  color: var(--ms-ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 5cqw;
+}
+
+/*
+ * The miniature: a panel of the type's ink, diapered with gold as behind a saint, ruled round in the
+ * type's ink like the card's border.
+ */
+
+.art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 28%;
+  display: grid;
+  place-items: center;
+  border-radius: 1.2cqw;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, rgb(10 5 0 / 0.55)),
+    radial-gradient(circle, var(--ms-gold-hi) 0 0.55cqw, transparent 0.75cqw) 0 0 / 7cqw 7cqw,
+    conic-gradient(
+        color-mix(in oklab, var(--tc) 88%, black) 25%,
+        color-mix(in oklab, var(--tc) 70%, black) 0 50%,
+        color-mix(in oklab, var(--tc) 88%, black) 0 75%,
+        color-mix(in oklab, var(--tc) 70%, black) 0
+      )
+      3.5cqw 3.5cqw / 7cqw 7cqw;
+  box-shadow:
+    /* Ruled like the card's border and the cost: a heavy and a fine rule in the type's ink. */
+    inset 0 0 0 0.45cqw var(--tc),
+    inset 0 0 0 0.8cqw #efe1bd,
+    inset 0 0 0 0.98cqw var(--tc),
+    inset 0 0 6cqw rgb(0 0 0 / 0.45);
+}
+
+.artGlyph {
+  position: relative;
+  width: 36cqw;
+  height: 36cqw;
+  color: var(--ms-gold-hi);
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0.45cqw 0 #3d2711) drop-shadow(0 0 2cqw rgb(0 0 0 / 0.55));
+}
+
+/* Rules text: written on the page, no panel. */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6cqw;
+  min-height: 8cqw;
+}
+
+.typeLine {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-family: 'IM Fell English SC', Georgia, serif;
+  font-size: 4.9cqw;
+  letter-spacing: 0.04em;
+  color: var(--ms-ink-soft);
+  line-height: 1.05;
+}
+
+.text {
+  flex: 0 1 auto;
+  max-height: 48%;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  padding: 1.6cqw 1.5cqw 1.2cqw;
+  color: var(--ms-ink);
+  text-align: var(--card-text-align, center);
+  /* EB Garamond with lining figures: IM Fell's old-style 1 reads as a dotless i. */
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  font-size: 6cqw;
+  line-height: 1.15;
+  overflow: hidden;
+  /* A pair of fine rules above the text, as on a ruled page. */
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--ms-ink-soft) 30%,
+      var(--ms-ink-soft) 70%,
+      transparent
+    )
+    top center / 60% 0.22cqw no-repeat;
+}
+
+.textShort {
+  font-size: 7.6cqw;
+}
+.textMedium {
+  font-size: 6.6cqw;
+}
+.textLong {
+  max-height: 55%;
+  font-size: 6cqw;
+}
+
+.text p {
+  margin: 0;
+}
+
+.text strong {
+  font-weight: 600;
+  color: var(--ms-ink);
+  text-decoration: underline dotted 0.25cqw var(--ms-rubric);
+  text-underline-offset: 0.7cqw;
+  cursor: help;
+}
+
+/*
+ * Stats: a vermilion roundel for power, a lapis drop for health, both rimmed in gold. Each is a
+ * single shape whose border is the rim, so the rim can't come out thicker on one side.
+ */
+
+.stat {
+  position: relative;
+  flex: none;
+  width: 15cqw;
+  height: 15cqw;
+  margin: -1.5cqw -1.2cqw -2cqw;
+  display: grid;
+  place-items: center;
+  color: #fff8e6;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 8.2cqw;
+  line-height: 1;
+  filter: drop-shadow(0 0.6cqw 0.8cqw rgb(40 20 0 / 0.45));
+}
+
+.stat::before,
+.stat::after {
+  content: '';
+  position: absolute;
+}
+
+.stat span {
+  position: relative;
+  z-index: 1;
+  -webkit-text-stroke: 1.4cqw rgb(30 12 0 / 0.75);
+  paint-order: stroke fill;
+  /* Cinzel's figures sit 0.05em high in their line box. */
+  translate: 0 0.05em;
+}
+
+.statGlyph {
+  position: absolute;
+  z-index: 1;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  opacity: 0.16;
+}
+
+.power::before {
+  inset: 0;
+  border: 1.1cqw solid transparent;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%, #e8775a, #b2331f 50%, #63150b) padding-box,
+    radial-gradient(circle at 36% 30%, var(--ms-gold-hi), var(--ms-gold) 50%, var(--ms-gold-lo))
+      border-box;
+}
+.power::after {
+  content: none;
+}
+
+/*
+ * Health: a drop. A square with one sharp corner, turned so the corner points up; its round part
+ * is centred on the stat, so the number sits in the middle of it. Both colours shade outward from
+ * the centre of the round part, so the turned drop is lit evenly all round. Its point may overlap
+ * the rules text a little.
+ */
+.defense::before {
+  inset: 0.6cqw;
+  /* One flat gold all round: a gradient centred on the round part darkened the point. */
+  border: 1.1cqw solid var(--ms-gold);
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  translate: 0 0.5cqw;
+  background: radial-gradient(circle closest-side, #6f97de, #2b55a3 70%, #1f4486) padding-box;
+}
+.defense::after {
+  content: none;
+}
+.defense span {
+  translate: 0 calc(0.05em + 0.5cqw);
+}
+
+/* Changed values: a coloured number and a coloured glow that follows the shape. */
+.buffed span,
+.cost.buffed {
+  color: var(--stat-buffed);
+}
+.debuffed span,
+.cost.debuffed {
+  color: var(--stat-debuffed);
+}
+.stat.buffed,
+.cost.buffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-buffed)) drop-shadow(0 0 0.35cqw var(--stat-buffed));
+}
+.stat.debuffed,
+.cost.debuffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-debuffed))
+    drop-shadow(0 0 0.35cqw var(--stat-debuffed));
+}
+.cost.buffed,
+.cost.debuffed {
+  text-shadow:
+    0 0 0.6cqw #000,
+    0 0 1.4cqw #000;
+}
+
+/* Changed cost on the vellum: darker colours, and no dark halo. */
+.cost.buffed {
+  color: #24702f;
+}
+.cost.debuffed {
+  color: #a3241a;
+}
+.cost.buffed,
+.cost.debuffed {
+  text-shadow: none;
+}
+
+/*
+ * Currency value (top-left): a struck gold coin with a milled edge, centred on the title line.
+ * It is large and may overlap the border.
+ */
+.frame > .value {
+  position: absolute;
+  top: calc(var(--ms-title-mid) - 8.5cqw);
+  left: 2.2cqw;
+  z-index: 3;
+}
+.value {
+  width: 17cqw;
+  height: 17cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 32%, rgb(255 250 225 / 0.75), transparent 30%),
+    radial-gradient(
+      circle closest-side,
+      #f4d47a,
+      #e2b545 55%,
+      #b38522 72%,
+      rgb(90 60 10 / 0.7) 74% 77%,
+      transparent 78%
+    ),
+    repeating-conic-gradient(#f0cc62 0 5deg, #9c7116 5deg 10deg);
+  box-shadow:
+    0 0 0 0.4cqw #4a3208,
+    0 0.6cqw 1.2cqw rgb(40 20 0 / 0.45);
+  color: #3a2606;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  font-size: 9.8cqw;
+  line-height: 1;
+  padding-top: 0.1em;
+  text-shadow: 0 0.3cqw 0 rgb(255 240 190 / 0.6);
+}
+
+/* Cinzel's question mark also sits 0.016em left of centre (Cobalt, Black market). */
+.value[data-value='?'] {
+  padding-left: 0.032em;
+}
+
+/* Card art: a full picture filling the miniature, inside its ruled edge. */
+.artImage {
+  position: absolute;
+  inset: 0.98cqw;
+  width: calc(100% - 1.96cqw);
+  height: calc(100% - 1.96cqw);
+  object-fit: cover;
+}
+
+/*
+ * In a crowded hand names align left: on currency, start 3.5cqw clear of the value coin.
+ * --card-crowded is 1 there (set by the hand), 0 elsewhere.
+ */
+.currency .name {
+  padding-left: calc(14cqw + var(--card-crowded, 0) * 3.1cqw);
+}
+
+/* Interaction states */
+
+.interactive {
+  cursor: pointer;
+}
+.interactive:hover,
+.interactive:focus-visible {
+  transform: translateY(-3%);
+  z-index: 1;
+}
+.interactive:hover .frame,
+.interactive:focus-visible .frame {
+  box-shadow: var(--frame-shadow), var(--shadow-card-lifted);
+}
+
+.playable .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1cqw var(--color-playable),
+    0 0 6cqw color-mix(in oklab, var(--color-playable) 60%, transparent);
+}
+
+.selected {
+  transform: translateY(-5%);
+}
+.selected .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-selected),
+    0 0 8cqw color-mix(in oklab, var(--color-selected) 70%, transparent);
+}
+
+.targetable .frame,
+.targetable:hover .frame,
+.targetable:focus-visible .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-targetable),
+    0 0 8cqw var(--color-targetable);
+}
+
+.dimmed {
+  filter: grayscale(0.7) brightness(0.62);
+}
+
+/* Card back: a lapis cover tooled in gold, with a rubricated rose. */
+
+.backFrame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 2.2cqw;
+  background:
+    radial-gradient(circle, var(--ms-gold) 0 0.5cqw, transparent 0.7cqw) 0 0 / 8cqw 8cqw,
+    radial-gradient(ellipse at 50% 40%, #2f5bab, #152c5c 75%);
+  box-shadow:
+    inset 0 0 0 0.6cqw #0d1a38,
+    inset 0 0 0 2.4cqw #1d3c78,
+    inset 0 0 0 3cqw var(--ms-gold),
+    inset 0 0 0 3.6cqw #0d1a38,
+    var(--shadow-card);
+}
+
+.backEmblem {
+  width: 44cqw;
+  height: 44cqw;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--ms-gold-hi) 0 12%, #6e4d10 13% 15%, transparent 16%),
+    radial-gradient(circle, transparent 0 56%, #6e4d10 57% 59%, transparent 60%),
+    repeating-conic-gradient(from 11.25deg, #a8251b 0 11.25deg, #e7c35a 11.25deg 22.5deg);
+  box-shadow:
+    0 0 0 0.8cqw #6e4d10,
+    0 0 0 1.6cqw var(--ms-gold),
+    0 0 6cqw rgb(0 0 0 / 0.5);
+}
+
+.backCount {
+  position: absolute;
+  bottom: 6cqw;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 11cqw;
+  color: var(--ms-gold-hi);
+  text-shadow: 0 0.6cqw 1.2cqw rgb(0 0 0 / 0.8);
+}

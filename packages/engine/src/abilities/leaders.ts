@@ -5,11 +5,12 @@ import {
   creaturesInPlay,
   drawFromEffect,
   gainLife,
+  loseLife,
   moveCard,
   ownerOf,
 } from '../effects';
 import { emit } from '../ops';
-import { defOf, instance, player } from '../queries';
+import { defOf, instance, isFinished, player } from '../queries';
 import type { GameState } from '../state';
 import type { InstanceId } from '../types';
 import { getAbility } from './registry';
@@ -67,11 +68,11 @@ export const LEADERS: Record<string, Ability> = {
     },
   },
 
-  'osama-bin-laden': { damageBonus: 1 },
+  'attila-the-hun': { damageBonus: 1 },
 
   'thomas-aquinas': {
     onCardBought(ctx, me, _bought, by) {
-      if (by === ownerOf(ctx.s, me)) gainLife(ctx, by, 3, me);
+      if (by === ownerOf(ctx.s, me)) gainLife(ctx, by, 2, me);
     },
   },
 
@@ -125,14 +126,15 @@ export const LEADERS: Record<string, Ability> = {
 
   'genghis-khan': {
     statMod: (s, me, c) =>
-      sameOwner(s, me, c) && subtypesOf(s, c).includes('cavalry') ? { power: 2, defense: 1 } : null,
+      sameOwner(s, me, c) && subtypesOf(s, c).includes('cavalry') ? { power: 1, defense: 1 } : null,
   },
 
   napoleon: {
     statMod: (s, me, c) => (sameOwner(s, me, c) ? { power: 2 } : null),
   },
 
-  // When you play an action costing 4 or less, you may resolve its effect again.
+  // When you play an action costing 4 or less, you may pay 1 life to resolve it again (with its
+  // own fresh choices: Trade discards another card).
   'albert-einstein': {
     onCardPlayed(ctx, me, played, by) {
       const def = defOf(ctx.s, played);
@@ -150,8 +152,11 @@ export const LEADERS: Record<string, Ability> = {
     handlers: {
       again(ctx, data, choice) {
         if (choice.options[0] !== 'yes') return;
+        const p = who(data);
         const action = data.action as InstanceId;
-        getAbility(instance(ctx.s, action).defId)?.onPlay?.(ctx, action, who(data));
+        loseLife(ctx, p, 1, self(data));
+        if (isFinished(ctx.s)) return;
+        getAbility(instance(ctx.s, action).defId)?.onPlay?.(ctx, action, p);
       },
     },
   },
@@ -177,7 +182,7 @@ export const LEADERS: Record<string, Ability> = {
   },
 
   // Cards in your shop cost 2 less (computed; fixes A5).
-  beethoven: { shopCostMod: -2 },
+  'henry-george': { shopCostMod: -2 },
 
-  eva: { worship: { cost: 5, countersToWin: 10 } },
+  'the-ancient': { worship: { cost: 5, countersToWin: 10 } },
 };

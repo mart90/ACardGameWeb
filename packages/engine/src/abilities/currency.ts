@@ -31,6 +31,6 @@ export const CURRENCY: Record<string, Ability> = {
   },
 
   diamond: {
-    onPlay: (ctx, self, p) => loseLife(ctx, p, 2, self),
+    onPlay: (ctx, self, p) => loseLife(ctx, p, 1, self),
   },
 };

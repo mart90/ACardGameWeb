@@ -148,7 +148,7 @@ describe('board', () => {
     const archer = within(field).getByText('Archer');
     const lanes = () =>
       within(field).getAllByText(
-        /^(→ )?(Blocked|Blocked · tramples \d+|\d+ damage|No damage|Prevented)$/,
+        /^(→ )?(Blocked|Blocked · overwhelms for \d+|\d+ damage|No damage|Prevented)$/,
       );
 
     // Hovering a target previews the lanes as if Rage were played on it.
@@ -212,7 +212,7 @@ describe('board', () => {
     expect(state().players[0].discard.length).toBe(silvers + 1);
   });
 
-  it('aligns rules text left in a hand of 12 or more cards', () => {
+  it('aligns names and rules text left in a hand of 12 or more cards', () => {
     loadScenario('midgame');
     while (state().players[0].hand.length < 11) give('well');
     const { unmount } = renderBoard();
@@ -222,6 +222,13 @@ describe('board', () => {
     give('well');
     renderBoard();
     expect(hand().hasAttribute('data-crowded')).toBe(true);
+  });
+
+  it('shows how many cards you hold', () => {
+    loadScenario('midgame');
+    renderBoard();
+    const area = screen.getByRole('region', { name: 'Your area' });
+    expect(within(area).getByText(`${state().players[0].hand.length} in hand`)).toBeTruthy();
   });
 
   it('answers a one-card choice from your hand with a single click', () => {
@@ -241,13 +248,13 @@ describe('board', () => {
 
   it('opens the card picker for choices from a pile', () => {
     loadScenario('midgame');
-    give('silver', 'discard');
+    give('knight', 'discard');
     const recall = give('recall');
     game().dispatch({ type: 'playCard', player: 0, iid: recall });
     renderBoard();
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/Recall: choose a card from your discard pile/)).toBeTruthy();
-    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Silver/ })[0]!);
+    expect(within(dialog).getByText(/Recall: choose a non-currency card/)).toBeTruthy();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Knight/ })[0]!);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
     expect(state().pending.decision).toBeNull();
   });

@@ -89,7 +89,7 @@ and you spend from the pool for buying, upgrading and paid refreshes.
 empty, you draw nothing.
 
 **Winning:** a player at 0 life or less loses. There are also alternate win conditions on cards:
-Eva (worship 10 times), and Sauron with the Ring of power attached at the end of combat.
+The Ancient (worship 10 times), and The Messiah with The Message attached just after combat resolves.
 
 ## Playing cards
 
@@ -133,7 +133,7 @@ interactions.
    - It is **blocked** if `attacker power < total blocker health` **or**
      `attacker health ≤ total blocker power`.
    - If it isn't blocked, it deals damage equal to its power to the defender.
-   - **Trample:** if it is blocked, it still deals `power − total blocker health` (when that's
+   - **Overwhelming:** if it is blocked, it still deals `power − total blocker health` (when that's
      positive).
    - **Units don't damage each other.** Blocking decides only whether damage gets through, so
      blockers and attackers survive resolution.
@@ -147,7 +147,7 @@ interactions.
 | Keyword                      | Rule                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Flying**                   | Can only be blocked by Flying or Ranged units (and Tree of life). **[code]** Ineligible blockers can still be assigned and are silently ignored at resolution |
-| **Trample**                  | See resolution above                                                                                                                                          |
+| **Overwhelming**             | See resolution above                                                                                                                                          |
 | **Can't block**              | Assassin, Trebuchet. The code enforces this as "can only be played as the attacker"                                                                           |
 | **Taunt** (Champion)         | The defender must block this unit before blocking anything else                                                                                               |
 | **Unblockable**              | Charlemagne's second unit                                                                                                                                     |
@@ -161,7 +161,7 @@ When several effects trigger at the same time, the one that came into play **las
 
 ## Misc
 
-- Hidden information: hands, decks and shop-pile order. Effects such as Scout, Falcon and Spy
+- Hidden information: hands, decks and shop-pile order. Effects such as Scout, Spy and Plunder
   reveal an opponent's hand.
 - The legacy client had hot-seat, a vs-bot mode (a simple 2-cost aggro bot that never blocks) and
   online multiplayer with Elo rating.

@@ -138,7 +138,7 @@ export function CombatReport({ names }: { names: [string, string] }) {
                   ? 'prevented'
                   : o.blocked
                     ? o.damage > 0
-                      ? `blocked, tramples ${o.damage}`
+                      ? `blocked, overwhelms for ${o.damage}`
                       : `blocked by ${o.blockers.map(nameOf).join(' + ')}`
                     : `${o.damage} damage`}
               </li>

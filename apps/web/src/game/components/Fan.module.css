@@ -27,25 +27,38 @@
 }
 
 /*
- * A crowded hand (see CROWDED in Fan.tsx) shows only the left part of most cards, so their rules
- * text starts at the left edge instead of being centred.
+ * Your hand's cards each get their own compositing layer, so raising and moving one doesn't
+ * repaint the cards (and big shadows) around it: much less CPU and GPU work while you move through
+ * your hand.
+ */
+.lift .slot {
+  will-change: transform;
+}
+
+/*
+ * A crowded hand (see CROWDED in Fan.tsx) shows only the left part of most cards, so their
+ * names and rules text start at the left edge instead of being centred.
  */
 .fan[data-crowded] {
   --card-text-align: left;
+  /* Lets cards move a left-aligned name clear of their value coin (currency). */
+  --card-crowded: 1;
 }
 
 /*
  * Your hand: the bottom of the cards sits below the screen edge (names and art stay visible);
- * hovering (or keyboard focus, but not a click's focus) straightens the card and raises it at a
- * larger size (growing from its bottom edge), just far enough to be fully visible. The container sets --fan-hover-y: how far up a card's
- * bottom must move from the fan's resting line to reach the screen edge.
+ * the card the pointer is on (data-active, chosen in Fan.tsx from the resting layout rather than
+ * :hover) or keyboard focus (but not a click's focus) straightens the card and raises it at a
+ * larger size (growing from its bottom edge), just far enough to be fully visible. The container
+ * sets --fan-hover-y: how far up a card's bottom must move from the fan's resting line to reach
+ * the screen edge.
  */
 /* A card picked for a choice rises out of the hand. */
 .lift .slot:has([aria-pressed='true']) {
   translate: calc(var(--card) * var(--x)) calc(var(--card) * (var(--y) - 0.2));
 }
 
-.lift .slot:hover,
+.lift .slot[data-active],
 .lift .slot:has(:focus-visible) {
   z-index: 10;
   rotate: 0deg;
@@ -55,7 +68,7 @@
 }
 
 /* The slot does the lifting; cancel the card's own small hover nudge so the bottom stays flush. */
-.lift .slot:hover > * > *,
+.lift .slot[data-active] > * > *,
 .lift .slot:has(:focus-visible) > * > * {
   transform: none;
 }

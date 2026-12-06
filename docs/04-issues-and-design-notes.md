@@ -23,7 +23,7 @@ improvement). Decisions are recorded here as they're made.
 | A13 | Lifelink               | ✅ Fixed in phase 2 (attach rules are card data). "Friendly non-siege" isn't enforced                                                                                                                                                                                                                                                    |
 | A14 | Free refresh           | ✅ Fixed in phase 1. Neither player gets a free refresh on their first turn (it's granted when a turn ends)                                                                                                                                                                                                                              |
 | A15 | Cobalt                 | ✅ Fixed in phase 3 (values are computed, and each played value is recorded for Black market). `CurrencyValue` stays 0, which is wrong for anything that inspects value                                                                                                                                                                  |
-| A16 | Market                 | ✅ Decided (card change 2026-12-03): Market looks at any pile, whatever your shop level, and then offers an optional normal refresh (a pile at or below your level). Can look at any pile, ignoring shop level. Possibly intended                                                                                                        |
+| A16 | Market                 | ✅ Decided (card change 2026-12-03): Market looks at the top two cards of any pile, whatever your shop level, then draws a card. Can look at any pile, ignoring shop level. Possibly intended                                                                                                                                            |
 | A17 | Socrates               | ✅ Fixed in phase 3: every "draw" written on a card goes through one helper that applies Socrates. Moses's extra card is part of the normal end-of-turn draw, so Socrates doesn't add to it. Only some draw effects raise the event (Alexander, Gandhi and Moses don't)                                                                  |
 | A18 | Ring of power + Sauron | The Ring's end-of-combat trigger exiles the creature it's on before Sauron's win check runs, so Ring on Sauron gives you a new Sauron instead of the win. ✅ Fixed in phase 3: Ring on Sauron at end of combat wins.                                                                                                                     |
 
@@ -46,12 +46,19 @@ improvement). Decisions are recorded here as they're made.
    card for this cycle. Confirm this is intended. It's an important tension.
 7. **Combat with no attacking creatures.** Opening with a permanent support and then passing
    resolves an empty combat that still uses up your attack. Fine, but make it explicit.
-8. **"Dealt damage"** (Thief, Wololo) is only tracked for attackers.
+8. **"Dealt damage"** (Thief, Charm) is only tracked for attackers.
 9. **Resolution order between end-of-combat triggers** (Ring/Sauron, Wololo, Copy) is
    LIFO by registration. Keep LIFO but make it visible in the UI and log. Vigilance no longer
    takes part (2026-12-02): its creature returns to hand at cleanup, after every end-of-combat
-   effect, so an Archer with Vigilance still deals its damage. Lifelink now triggers just before
+   effect, so an Archer with Vigilance still deals its damage. Lifelink triggers just before
    combat resolves, so its life comes before any combat damage.
+
+   **Combat steps (2026-12-05):** (1) players play cards; (2) "just before combat resolves"
+   triggers (Julius Caesar, Lifelink); (3) resolution; (4) "just after combat resolves" triggers
+   (Thief, The Messiah); (5) "at the end of combat" triggers (Archer, Charm, Flanking, The Message, Tree of
+   life, Vigilance's mark); (6) cleanup. Within a step, triggers resolve LIFO. So a Thief that
+   Charm steals still makes the opponent discard first.
+
 10. **Upgrade cap.** Shop level 7 is the maximum (code).
 11. **Draw on the first turn.** The starting player draws 2. Is that enough compensation? Revisit
     with playtesting.
@@ -90,29 +97,34 @@ improvement). Decisions are recorded here as they're made.
     stats, types, keywords, text), not attached supports or temporary changes, and the unit's
     "when you play this" effect runs. The defender chooses the unit to copy first, then an
     attacker to block as usual; only units whose copy could block something are offered. When it
-    leaves play (combat ends, Rout, Falcon, death) it's Imitate again.
-25. ✅ **Wololo**: the stolen creature goes to the Wololo player's discard pile and becomes theirs.
-26. ✅ **Falcon** can be played again after returning to your hand (no restriction, unlike Rout).
-27. ✅ **Pikeman's +3 defense** applies once per lane, however many cavalry it fights.
+    leaves play (combat ends, Rout, death) it's Imitate again.
+25. ✅ **Charm** (was Wololo): the stolen creature goes to the Charm player's discard pile and becomes
+    theirs.
+26. ✅ **Falcon** (changed 2026-12-04) ignores the opponent's support cards: they can't choose
+    it or attach to it, and their static effects (Wall, Volley, Castle, Wisdom) skip it. Your own
+    supports still affect it. It no longer looks at the hand or returns to your hand.
+27. ✅ **Pikeman's +2/+2** (was +3 health; changed 2026-12-04) applies once per lane, however
+    many cavalry it fights, whether it attacks or blocks.
 28. ✅ **Castle** also prevents Archer's end-of-combat damage (it's damage from an attacking
-    non-siege creature).
+    non-siege creature), and Crossbowman's 2 damage when played as an attacker (since
+    2026-12-05). Since 2026-12-05 it only protects its owner ("don't deal damage to you").
 29. ✅ **Black market's exile** takes the most recently played currency first, until the exiled
     cards' values cover the price paid.
-30. ✅ **Albert Einstein** offers the second resolution after the action fully resolves. The second
-    resolution makes its own fresh choices.
+30. ✅ **Albert Einstein** offers the second resolution after the action fully resolves, for 1
+    life (since 2026-12-05). The second resolution makes its own fresh choices: with Trade, you
+    discard another card.
 31. ✅ **Fires of industry** isn't a "draw from a card effect" for Socrates (it already says how
-    many to draw).
-32. ✅ **Market** (changed 2026-12-03) looks at the top five cards of any pile, then offers an
-    optional free refresh from a pile at or below your shop level. If the pile looked at has fewer
-    than 5 cards, its discard pile is shuffled in first.
-33. ✅ **Merchant and Beethoven stack** (each Merchant played is another −1), and costs never go
+    many to draw). Since 2026-12-05 Socrates only adds to draws of two or more cards.
+32. ✅ **Market** (changed 2026-12-03) looks at the top two cards of any pile (whatever your
+    shop level), then draws a card. Looking changes nothing. If the pile has fewer than 2 cards,
+    its discard pile is shuffled in first.
+33. ✅ **Merchant and Henry George (was Beethoven) stack** (each Merchant played is another −1), and costs never go
     below 0.
-34. ✅ **Breakthrough** only changes which piles you can refresh from and buy from with Free trade.
-    Upgrading still works from your real shop level.
+34. ✅ **Breakthrough** was replaced by Inn (2026-12-03), and with it the "your shop is level X
+    this turn" effect.
 35. ✅ **Known cards in the opponent's hand** (from playtest feedback, as in MTG Arena). A card
-    becomes known when it's revealed (Spy, Scout and Falcon reveal the whole hand) or returns to
-    hand from a public zone (Recall, Storyteller, Redeploy, Rout, Vigilance, Falcon, Adam Smith,
-    Victoria). Both starting hands (four Silvers) are known. Knowledge is tracked **by card name,
+    becomes known when it's revealed (Spy, Scout and Plunder reveal the whole hand) or returns to
+    hand from a public zone (Recall, Storyteller, Library, Rout, Vigilance, Adam Smith, Victoria). Both starting hands (four Silvers) are known. Knowledge is tracked **by card name,
     not by copy**: when the opponent plays, discards or exiles a card with a known name, one known
     copy is forgotten, even if a different copy left the hand. Anything else would reveal which
     copy was which. Drawn cards are never known.
@@ -126,10 +138,10 @@ improvement). Decisions are recorded here as they're made.
 The current theme is "historical figures + medieval army + fantasy + references", and it isn't
 coherent. It also has content you can't ship:
 
-- **Third-party IP:** Sauron and Ring of power (Tolkien), Wololo (Age of Empires), Eva (likely
-  Evangelion).
-- **Real people**, including at least one who is clearly unacceptable (Osama Bin Laden). Having
-  real historical figures as leaders at all is a choice to revisit.
+- **Third-party IP:** Sauron and Ring of power (Tolkien) are now The Messiah and The Message,
+  and Eva is The Ancient (2026-12-04). Wololo (Age of Empires) is now Charm (2026-12-05).
+- **Real people.** The clearly unacceptable one (Osama Bin Laden) is now Attila the Hun
+  (2026-12-03). Having real historical figures as leaders at all is a choice to revisit.
 
 A full retheme is planned. To support it, the new code keeps **mechanics** (stable card id, cost,
 type, stats, abilities) separate from **presentation** (name, rules text, flavor, art, frame
@@ -144,18 +156,63 @@ in these docs still use the old words.
 **Card changes (2026-12-03):** "target" became "choose", and texts that choose a unit say "in
 play" (Rout, Squire, Arrow runner, Scorpion, Paladin, Julius Caesar, Barrage, Imitate). Market,
 Imitate (was Copy) and Tree of life work differently (see items 24 and 32; Tree of life gains life
-equal to the blocked unit's power when it blocks). Thomas Aquinas gains 3 life. Captain 1/3,
-Falcon 3/2, Storyteller 1/1 with +2/+2 per legendary unit you have in play. Scorpion is ranged.
+equal to the blocked unit's power when it blocks). Captain 1/3, Falcon 3/2, Storyteller 1/1
+with +2/+2 per legendary unit you have in play. Tree of life 1/10. Scorpion is ranged. Inn (discard
+any number of units from your hand, gain their total base health in life) replaced Breakthrough.
+
+**Card changes (2026-12-04):**
+
+- **Renamed:** Overwhelm → Swarm, Eva → The Ancient, Sauron → The Messiah (now 3/5, no
+  keywords), Ring of power → The Message, Engineering → Siege engineers. The Trample keyword is
+  now **Overwhelming** (internal keyword id `overwhelming`). Card ids were renamed to match.
+- **Removed:** Chapel, Redeploy, Artillery. **Added:** Replenish (5), Plunder (6), Storm (7),
+  each 2 copies, in the removed cards' tiers.
+- **Changed:** Reform, Pikeman, University, Leadership, Falcon (2/2), Library, Tree of life,
+  Pegasus (Overwhelming), Dragon (see the catalog and items 26 and 27).
+- **Tree of life** now gains life when its lane resolves as blocked ("successfully blocks"),
+  using the attacker's power in that lane. Before, it gained life as soon as it was played to
+  block, even if the attacker then got through.
+- **Dragon's "when you discard this"** counts discarding from hand (by any effect, including
+  the opponent's Spy, Thief or Plunder) and "its owner discards it" from play (Snipe, Scorpion,
+  Barrage). Going to the discard pile after combat isn't discarding.
+- **Plunder:** with no currency card in the opponent's hand, nothing else happens. Discarding
+  units is optional; their base (printed) power counts.
+
+**Card changes (2026-12-05):** the card texts now match the design doc exactly.
+
+- **Renamed:** Wololo → Charm, Beethoven → Henry George (card ids renamed to match).
+- **Stats:** Assassin 6/1, Pegasus 3/3.
+- **Changed:** Trade ("Discard a card. If you did, …": it can be played with an empty hand and
+  then does nothing; Albert Einstein's extra resolution discards another card), Recall (non-currency only), Spy (you lose 1 life, whether or not you choose a card), Genghis
+  Khan (+1/+1), Socrates (draws of two or more), Captain (+1/+1), Albert Einstein (pay 1 life),
+  Alchemy (gain the exiled card's printed cost plus 2; no cost counts as 0), Plunder (6 or more),
+  Diamond (lose 1 life), Siege engineers (+8), Wisdom (Legendary −2/−2).
+- **Text only:** Cobalt, Julius Caesar, Marcus Aurelius, Rout, Thief, Squire, Archer, Reason,
+  Upgrade, Swarm, Castle, Free trade, Tree of life, Pikeman, Lifelink (still just before combat
+  resolves).
+- **Follow-up rulings:** Castle only protects its owner and also stops Crossbowman's damage (item
+  28). Free trade no longer has a shop-level limit (Free trade is a 7-cost card, so its owner is
+  always at level 7 anyway). Thief now triggers in its own "just after combat resolves" step,
+  before end-of-combat effects (item 9).
+- **"Block" means successfully block** (the lane resolves as blocked). Tree of life gains life
+  only then. **Taunt** changed with it: while a taunt attacker isn't blocked, each new blocker
+  that could block it must go there, so one weak blocker is no longer enough to free the others.
+
+- **The Message / The Messiah** (2026-12-05): The Messiah now wins on its own, just after combat
+  resolves, if The Message is attached to it. Combat damage comes first, so a defender killed by it
+  has already lost. The Message only exiles its unit and gains a Messiah at the end of combat, if
+  it's still attached; its "if it's on The Messiah, you win instead" clause is gone (the win comes
+  first). Removing The Message before resolution (Cancel, Great eagle) stops the win.
 
 ## D. Design notes and opportunities (not committed)
 
 - **Combat readability** is the biggest UX problem to solve. The "blocked if power < total defense
   OR defense ≤ total power" rule isn't intuitive. The UI should show a live outcome preview per
-  lane ("Blocked", "3 gets through", "Trample: 2"). The wording could also be simplified in the
+  lane ("Blocked", "3 gets through", "Overwhelms for 2"). The wording could also be simplified in the
   redesign.
 - **Rules text should come from data, not free text.** Generating it from mechanics (or at least
   keeping it next to them in a lint-checked table) avoids text/code mismatches like A1, A2 and A13.
-- **Keyword glossary and tooltips** (Flying, Trample, Taunt, Exile, Legendary, …).
+- **Keyword glossary and tooltips** (Flying, Overwhelming, Taunt, Exile, Legendary, …).
 - **Balance tooling (deferred).** The bot is out of scope for now. Bot-vs-bot simulation could be
   revisited later for balancing.
 - **Pacing.** Turn-1 buys, upgrade costs and the Silver price of 3 strongly shape the opening.

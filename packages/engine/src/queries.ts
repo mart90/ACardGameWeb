@@ -2,7 +2,7 @@ import { getAbility } from './abilities/registry';
 import { getCardDef } from './cards/library';
 import type { CardDef } from './cards/types';
 import type { CardInstance, GameState, PlayerState } from './state';
-import type { InstanceId, PlayerId, Tier } from './types';
+import type { InstanceId, PlayerId } from './types';
 
 // Read-only helpers. Anything that depends on modifiers (cost reductions, dynamic currency
 // values, stat changes) is computed here, never written into definitions or instances.
@@ -41,17 +41,9 @@ export function activeSources(s: GameState): InstanceId[] {
     .sort((a, b) => (instance(s, a).enteredAt ?? 0) - (instance(s, b).enteredAt ?? 0));
 }
 
-/** The shop level a player can refresh from right now (Breakthrough overrides it this turn). */
-export function effectiveShopLevel(s: GameState, p: PlayerId): Tier {
-  if (s.turnPlayer === p) {
-    for (const e of s.turn.effects) if (e.kind === 'shopLevel') return e.level;
-  }
-  return player(s, p).shopLevel;
-}
-
 /**
  * Current cost of a card. Cards in a player's own shop get that player's discounts (Merchant
- * this turn, Beethoven as leader). Never below 0.
+ * this turn, Henry George as leader). Never below 0.
  */
 export function costOf(s: GameState, iid: InstanceId): number | null {
   const base = defOf(s, iid).cost;

@@ -63,3 +63,13 @@
   margin: 0;
   color: var(--color-text);
 }
+
+.credit {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+.credit a {
+  color: inherit;
+}

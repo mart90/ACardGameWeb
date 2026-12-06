@@ -179,7 +179,7 @@ function endTurn(ctx: Ctx, p: PlayerId): void {
 export function startTurn(ctx: Ctx, p: PlayerId): void {
   const ps = player(ctx.s, p);
   ctx.s.turnPlayer = p;
-  // Turn effects (Merchant, Breakthrough, Free trade) end with the turn.
+  // Turn effects (Merchant, Free trade) end with the turn.
   ctx.s.turn = { currencyPlayed: [], effects: [] };
   ps.currency = 0;
   ps.attackedThisTurn = false;

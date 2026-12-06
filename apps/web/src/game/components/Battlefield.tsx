@@ -11,7 +11,8 @@ import { GameCard } from './GameCard';
 
 function outcomeText(o: LaneOutcome): { text: string; tone: 'blocked' | 'damage' | 'none' } {
   if (o.prevented) return { text: 'Prevented', tone: 'blocked' };
-  if (o.blocked && o.damage > 0) return { text: `Blocked · tramples ${o.damage}`, tone: 'damage' };
+  if (o.blocked && o.damage > 0)
+    return { text: `Blocked · overwhelms for ${o.damage}`, tone: 'damage' };
   if (o.blocked) return { text: 'Blocked', tone: 'blocked' };
   if (o.damage > 0) return { text: `${o.damage} damage`, tone: 'damage' };
   return { text: 'No damage', tone: 'none' };

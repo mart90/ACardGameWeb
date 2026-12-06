@@ -144,7 +144,7 @@ export function renderAgentState(input: AgentInput): AgentState {
   const tallyIds = (defIds: string[]) => tallyNames(defIds.map((id) => cardText(id).name));
   const laneText = (o: LaneOutcome) => {
     if (o.prevented) return 'damage prevented';
-    if (o.blocked && o.damage > 0) return `blocked, but tramples for ${o.damage}`;
+    if (o.blocked && o.damage > 0) return `blocked, but overwhelms for ${o.damage}`;
     if (o.blocked) return 'blocked';
     return o.damage > 0 ? `${o.damage} damage gets through` : 'no damage';
   };
@@ -174,11 +174,7 @@ export function renderAgentState(input: AgentInput): AgentState {
   if (status === 'waiting') out(`Waiting for ${names[them]}.`);
 
   // Players -----------------------------------------------------------------------------------
-  const level = (p: PlayerId) => {
-    const real = view.players[p].shopLevel;
-    const now = view.derived.effectiveShopLevel[p];
-    return now === real ? `shop level ${real}` : `shop level ${real} (${now} this turn)`;
-  };
+  const level = (p: PlayerId) => `shop level ${view.players[p].shopLevel}`;
   out(
     '',
     '## Players',
@@ -235,9 +231,7 @@ export function renderAgentState(input: AgentInput): AgentState {
       ...view.turnEffects.map((e) =>
         e.kind === 'shopDiscount'
           ? `  - Shop cards cost ${e.amount} less`
-          : e.kind === 'shopLevel'
-            ? `  - Shop counts as level ${e.level}`
-            : '  - Free trade: you may buy from shop discard piles',
+          : '  - Free trade: you may buy from shop discard piles',
       ),
     );
   }

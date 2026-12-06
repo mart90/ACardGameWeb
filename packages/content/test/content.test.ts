@@ -39,18 +39,18 @@ describe('glossary', () => {
   it('finds keywords from card data and rules text', () => {
     const terms = (id: string) =>
       glossaryFor(getCardDef(id), CARD_TEXT[id]!.text).map((g) => g.term);
-    expect(terms('trebuchet')).toEqual(expect.arrayContaining(['Trample', "Can't block"]));
+    expect(terms('trebuchet')).toEqual(expect.arrayContaining(['Overwhelming', "Can't block"]));
     expect(terms('wings')).toEqual(expect.arrayContaining(['Flying', 'Attach']));
     expect(terms('horse-archer')).toContain('Ranged');
   });
 
   it('tokenizes rules text around keywords without losing text', () => {
-    const text = "Can't block. Trample.";
+    const text = "Can't block. Overwhelming.";
     const tokens = tokenizeRules(text);
     expect(tokens.map((t) => t.text).join('')).toBe(text);
     expect(tokens.filter((t) => t.entry).map((t) => t.entry!.term)).toEqual([
       "Can't block",
-      'Trample',
+      'Overwhelming',
     ]);
   });
 });

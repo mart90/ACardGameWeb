@@ -21,7 +21,7 @@ export function OpponentBar({ h, name }: { h: Helpers; name: string }) {
   const [showDiscard, setShowDiscard] = useState(false);
   const picker = usePicker(h);
 
-  // While a decision reveals their hand (Spy, Scout, Falcon), it's shown face up in place, and
+  // While a decision reveals their hand (Spy, Scout, Plunder), it's shown face up in place, and
   // you pick from it there.
   const revealed = picker?.theirHand ?? [];
   // Otherwise known cards face up, the rest face down. Which position is which is meaningless
@@ -56,7 +56,7 @@ export function OpponentBar({ h, name }: { h: Helpers; name: string }) {
         <div className={styles.identity}>
           <span className={styles.name}>{name}</span>
           <LifeBadge player={them} life={theirs.life} large />
-          <span className={styles.oppCount}>
+          <span className={styles.handCount}>
             {theirs.handCount} in hand{known.length > 0 && ` · ${known.length} known`}
           </span>
         </div>
@@ -78,7 +78,7 @@ export function OpponentBar({ h, name }: { h: Helpers; name: string }) {
       <div className={`${styles.side} ${styles.sideEnd}`}>
         <div className={styles.oppShop}>
           <span className={styles.oppShopLabel}>
-            Their shop · level {view.derived.effectiveShopLevel[them]}
+            Their shop · level {view.players[them].shopLevel}
           </span>
           <div className={styles.oppShopCards}>
             {theirs.shop.map((iid) => (

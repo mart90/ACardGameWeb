@@ -9,12 +9,11 @@ export const PROMPTS: Record<string, string> = {
   'arrow-runner.boost': 'Arrow runner: you may give a ranged unit in play +3 power.',
   'scorpion.discard':
     'Scorpion: you may choose another unit in play with 2 or less health to discard.',
-  'falcon.return': "Falcon: here is your opponent's hand. Return Falcon to your hand?",
   'paladin.weaken': 'Paladin: you may give another unit in play -2 health.',
   'great-eagle.discard': 'Great eagle: you may choose a support in play to discard.',
   'storyteller.recover':
     'Storyteller: you may put a legendary unit from your discard pile into your hand.',
-  'albert-einstein.again': 'Albert Einstein: resolve that action again?',
+  'albert-einstein.again': 'Albert Einstein: pay 1 life to resolve that action an additional time?',
   'rout.return': "Rout: choose a unit in play to return to its owner's hand.",
   'cancel.discard': 'Cancel: choose a support to discard.',
   'copy.copy': 'Imitate: choose a unit in play to copy.',
@@ -24,21 +23,27 @@ export const PROMPTS: Record<string, string> = {
   'wisdom.apply': 'Wisdom: choose two.',
   'trade.discard': 'Trade: choose a card to discard.',
   'market.look': 'Market: choose a shop pile to look at.',
-  'market.bottom': 'Market: you may choose any of these cards to put on the bottom of the pile.',
-  'market.refresh': "Market: you may refresh your shop. Choose a pile, or don't refresh.",
-  'recall.take': 'Recall: choose a card from your discard pile to put into your hand.',
+  'market.draw': 'Market: the top two cards of that pile. Then you draw a card.',
+  'recall.take': 'Recall: choose a non-currency card from your discard pile to put into your hand.',
   'spy.discard':
-    "Spy: here is your opponent's hand. You may choose a non-currency card for them to discard.",
+    "Spy: here is your opponent's hand. You may choose a non-currency card for them to discard. Then you lose 1 life.",
   'reason.apply': 'Reason: choose one.',
-  'breakthrough.apply': 'Breakthrough: choose your shop level for this turn.',
+  'inn.discard':
+    'Inn: you may choose any number of units in your hand to discard. Gain life equal to their total base health.',
   'raid.discard': 'Raid: you may discard a cavalry card to draw two cards.',
-  'reform.exile': 'Reform: choose a card from your hand to exile.',
+  'reform.exile':
+    'Reform: choose any number of cards from your hand to exile. Gain 1 life and 1 currency for each.',
   'upgrade.exile': 'Upgrade: choose a non-currency card from your hand to exile.',
   'upgrade.gain': 'Upgrade: choose a card from your shop to gain.',
-  'chapel.exile': 'Chapel: choose two or more cards from your hand to exile.',
-  'redeploy.take': 'Redeploy: choose up to two units from your discard pile.',
-  'library.discard': 'Library: this is the top card of your deck. Discard it?',
-  'alchemy.exile': 'Alchemy: choose a card from your hand to exile.',
+  'plunder.take': "Plunder: here is your opponent's hand. Choose a currency card from it.",
+  'plunder.resolve':
+    'Plunder: you may discard units from your hand. With total base power 6 or more, your opponent exiles that card; otherwise, they discard it.',
+  'library.choose': 'Library: choose one.',
+  'library.take': 'Library: choose two cards from your discard pile to return to your hand.',
+  'storm.discard':
+    'Storm: choose any number of flying units in your hand to discard. Deal damage equal to their total base power.',
+  'alchemy.exile':
+    'Alchemy: choose a card from your hand to exile. Gain life equal to its cost plus 2.',
 };
 
 const GENERIC_OPTIONS: Record<string, string> = {
@@ -52,11 +57,14 @@ const PROMPT_OPTIONS: Record<string, Record<string, string>> = {
   'wisdom.apply': {
     draw: 'Draw two cards',
     life: 'Gain 3 life',
-    legendary: 'Legendary units have -4/-4',
+    legendary: 'Legendary units have -2/-2',
     buff: 'Your units have +2/+1',
   },
-  'reason.apply': { silver: 'Gain a Silver', draw: 'Draw two cards' },
-  'market.refresh': { no: "Don't refresh" },
+  'reason.apply': { draw: 'Draw two cards', silver: 'Gain a Silver' },
+  'library.choose': {
+    return: 'Return two cards from your discard pile',
+    draw: 'Draw two cards',
+  },
 };
 
 export function promptText(prompt: string): string {

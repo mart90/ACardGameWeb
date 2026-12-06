@@ -99,11 +99,11 @@ function decision(): GameState {
   return s;
 }
 
-/** Player 0 has played Chapel: choose cards from their own hand, on the board. */
+/** Player 0 has played Reform: choose cards from their own hand, on the board. */
 function handChoice(): GameState {
   let s = midgame();
-  const chapel = give(s, 0, ['chapel'])[0]!;
-  s = act(s, { type: 'playCard', player: 0, iid: chapel });
+  const reform = give(s, 0, ['reform'])[0]!;
+  s = act(s, { type: 'playCard', player: 0, iid: reform });
   return s;
 }
 

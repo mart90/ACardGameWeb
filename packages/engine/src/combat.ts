@@ -123,7 +123,7 @@ function defaultExit(ctx: Ctx, iid: InstanceId): BattlefieldExit {
 /**
  * Takes a card off the battlefield, together with anything attached to it. If an attacking
  * creature leaves, its blockers leave too (as in the legacy rules). `toPlayer` sends the card
- * to another player's zone (Wololo); it then becomes theirs.
+ * to another player's zone (Charm); it then becomes theirs.
  */
 export function removeFromBattlefield(
   ctx: Ctx,
@@ -172,6 +172,10 @@ export function removeFromBattlefield(
     player(ctx.s, newOwner)[dest].push(iid);
   }
   emit(ctx, { type: 'leftBattlefield', player: owner, iid, to: dest, reason });
+  // "Its owner discards it" (Snipe, Scorpion, …), not the discard pile after combat.
+  if (reason === 'effect' && dest === 'discard' && newOwner === owner) {
+    getAbility(card.defId)?.onDiscard?.(ctx, iid, owner);
+  }
 }
 
 /** Removes every creature whose defense is 0 or below, repeating until none are left. */
@@ -186,7 +190,10 @@ export function removeDeadCreatures(ctx: Ctx): void {
   }
 }
 
-/** Resolves every lane, then queues end-of-combat triggers and cleanup. */
+/**
+ * Resolves every lane, then queues, in order: "just after combat resolves" triggers, "at the end
+ * of combat" triggers, cleanup.
+ */
 export function resolveLanes(ctx: Ctx): void {
   const combat = combatOf(ctx);
   let total = 0;
@@ -207,13 +214,19 @@ export function resolveLanes(ctx: Ctx): void {
       total += dealt;
       combatCardState(ctx, attacker).dealtDamage = true;
     }
+    if (outcome.blocked) {
+      for (const b of outcome.blockers) combatCardState(ctx, b).blockedPower = outcome.power;
+    }
     if (outcome.blocked && hasKeyword(ctx.s, attacker, 'exileWhenBlocked')) {
       removeFromBattlefield(ctx, attacker, 'keyword', 'exile');
     }
   }
 
   pushFrame(ctx, 'core:cleanupCombat', { damage: total });
-  fire(ctx, 'onCombatEnd');
+  // Frames run last-pushed first: end-of-combat triggers are queued only once the "just after"
+  // ones are done, so they see their results.
+  pushFrame(ctx, 'core:endOfCombat');
+  fire(ctx, 'afterResolution');
 }
 
 /**

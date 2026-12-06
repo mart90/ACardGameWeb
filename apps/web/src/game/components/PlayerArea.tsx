@@ -20,6 +20,7 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
   const selected = useGame((s) => s.selected);
   const select = useGame((s) => s.select);
   const dispatch = useGame((s) => s.dispatch);
+  const hover = useGame((s) => s.hover);
   const explainRefusal = useGame((s) => s.explainRefusal);
   const [pile, setPile] = useState<Pile | null>(null);
   const picker = usePicker(h);
@@ -74,6 +75,7 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
         selected={selected === iid}
         dimmed={selected !== null && selected !== iid}
         onClick={() => onHandClick(iid)}
+        inspectOnHover={false}
         {...picker?.cardProps(iid)}
       />
     ),
@@ -100,7 +102,14 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
 
       <div className={styles.hand}>
         {hand.length > 0 ? (
-          <Fan items={items} label="Your hand" />
+          <Fan
+            items={items}
+            label="Your hand"
+            onActiveChange={(key) => {
+              const defId = key === null ? undefined : view.cards[key as InstanceId]?.defId;
+              hover(defId === undefined ? null : { defId, iid: key as InstanceId });
+            }}
+          />
         ) : (
           <p className={styles.emptyHand}>Your hand is empty.</p>
         )}
@@ -113,6 +122,7 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
             <span className={styles.name}>{name}</span>
             <LifeBadge player={me} life={mine.life} large />
             <CurrencyBadge amount={mine.currency} />
+            <span className={styles.handCount}>{hand.length} in hand</span>
           </div>
           <button
             type="button"

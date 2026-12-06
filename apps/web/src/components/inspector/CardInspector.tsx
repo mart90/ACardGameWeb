@@ -1,4 +1,5 @@
 import { cardFace, glossaryFor, typeLine } from '@acg/content';
+import { CARD_ART } from '../card/art';
 import { Card } from '../card/Card';
 import styles from './CardInspector.module.css';
 
@@ -17,6 +18,7 @@ export function CardInspector({ cardId }: { cardId: string | null }) {
 
   const { def, name, text } = cardFace(cardId);
   const glossary = glossaryFor(def, text);
+  const art = CARD_ART[cardId];
   const facts = [
     def.cost === null ? 'Cannot be bought' : `Costs ${def.cost}`,
     def.poolCopies > 0
@@ -46,6 +48,14 @@ export function CardInspector({ cardId }: { cardId: string | null }) {
               </div>
             ))}
           </dl>
+        )}
+        {art && (
+          <p className={styles.credit}>
+            Art:{' '}
+            <a href={art.url} target="_blank" rel="noreferrer">
+              {art.credit}
+            </a>
+          </p>
         )}
       </div>
     </aside>

@@ -6,7 +6,6 @@ import {
   awaitingPlayer,
   costOf,
   defOf,
-  effectiveShopLevel,
   instance,
   isFinished,
   player,
@@ -167,7 +166,6 @@ export function checkBuyFromShopDiscard(s: GameState, p: PlayerId, iid: Instance
   }
   const tier = shopDiscardTier(s, iid);
   if (tier === null) return 'That card is not in a shop discard pile';
-  if (tier > effectiveShopLevel(s, p)) return `Your shop level is ${effectiveShopLevel(s, p)}`;
   const cost = costOf(s, iid)!;
   if (player(s, p).currency < cost) return `Not enough currency (costs ${cost})`;
   return null;
@@ -206,7 +204,7 @@ export function checkRefreshShop(
   const main = checkMainPhase(s, p);
   if (main) return main;
   if (!TIERS.includes(tier as never)) return 'No such shop tier';
-  const level = effectiveShopLevel(s, p);
+  const level = player(s, p).shopLevel;
   if (tier > level) return `Your shop level is ${level}`;
   const payments = refreshPayments(s, p);
   if (payments.length === 0) return 'You cannot pay for another refresh';
@@ -343,7 +341,7 @@ export function getLegalActions(s: GameState, p: PlayerId): Action[] {
   }
   for (const payment of refreshPayments(s, p)) {
     for (const tier of TIERS) {
-      if (tier <= effectiveShopLevel(s, p)) {
+      if (tier <= player(s, p).shopLevel) {
         actions.push({ type: 'refreshShop', player: p, tier, payment });
       }
     }

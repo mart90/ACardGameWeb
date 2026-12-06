@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import styles from './Fan.module.css';
 
 /** How many card widths fit in the element's container (null until measured). */
@@ -24,8 +31,89 @@ function useAvailableCards(): [React.RefObject<HTMLDivElement | null>, number | 
 /** Card height as a multiple of its width (63 × 88 mm). */
 const CARD_H = 88 / 63;
 
-/** From this many cards, your hand shows only each card's left part: rules text aligns left. */
+/** From this many cards, your hand shows only each card's left part: names and rules text align left. */
 export const CROWDED = 12;
+
+export interface Slot {
+  /** Bottom-centre offset from the fan's bottom-centre, in card widths (y down). */
+  x: number;
+  y: number;
+  deg: number;
+}
+
+/**
+ * How far past the midpoint between two cards (in card widths) the pointer must be before the next
+ * card to the right takes over, so the switch can't flicker back and forth at the boundary.
+ */
+const SWITCH_MARGIN = 0.03;
+
+/**
+ * Where a point is in a card's own frame, in card widths: the card is rotated about its
+ * bottom-centre; x from -0.5 (left edge) to 0.5, y down from -CARD_H (top edge) to 0.
+ */
+function inCard(px: number, py: number, fan: DOMRect, card: number, s: Slot, maxY: number) {
+  const th = (s.deg * Math.PI) / 180;
+  const vx = px - (fan.left + fan.width / 2 + s.x * card);
+  const vy = py - (fan.bottom - maxY * card + s.y * card);
+  return {
+    lx: (vx * Math.cos(th) + vy * Math.sin(th)) / card,
+    ly: (-vx * Math.sin(th) + vy * Math.cos(th)) / card,
+  };
+}
+
+/**
+ * PICKING: which card the pointer lands on when no card is raised yet, judged from the hand's
+ * resting layout: the card visibly in front there. Each card shows its left strip, up to where the
+ * next card starts (the front card shows all of it), and only below its own top edge, so a back
+ * card's corner peeking out above the card in front doesn't count.
+ */
+function cardAt(
+  px: number,
+  py: number,
+  fan: DOMRect,
+  card: number,
+  slots: Slot[],
+  spacing: number,
+  maxY: number,
+): number | null {
+  const n = slots.length;
+  let found: number | null = null;
+  slots.forEach((s, i) => {
+    const { lx, ly } = inCard(px, py, fan, card, s, maxY);
+    const right = i === n - 1 ? 0.5 : -0.5 + spacing;
+    // Later cards lie on top, so the last match wins.
+    if (lx >= -0.5 && lx <= right && ly >= -CARD_H) found = i;
+  });
+  return found;
+}
+
+/**
+ * SWITCHING: the card to keep raised as the pointer moves sideways from the raised card `active`.
+ * `u` is the pointer's horizontal position (card widths from the fan's centre); `leftEdge(i)` is its
+ * position relative to card i's resting left edge (negative: left of it).
+ *
+ * - Right: the next card takes over once the pointer is closer to its resting centre than to the
+ *   raised card's (just past the midpoint between them).
+ * - Left: the previous card takes over once the pointer leaves the raised card's resting outline on
+ *   the left, which is where the previous card visibly starts.
+ *
+ * One step at a time (several on a fast move), so no card is skipped. Every point where a card can
+ * be picked lies within its own range, so switching never overrides a fresh pick, and the two
+ * directions' thresholds are far enough apart that a switch can't flip straight back. The same
+ * rules for every hand size.
+ */
+export function stepFrom(
+  active: number,
+  u: number,
+  leftEdge: (i: number) => number,
+  slots: Slot[],
+): number {
+  const mid = (a: number, b: number) => (slots[a]!.x + slots[b]!.x) / 2;
+  let i = active;
+  while (i < slots.length - 1 && u > mid(i, i + 1) + SWITCH_MARGIN) i++;
+  while (i > 0 && leftEdge(i) < 0) i--;
+  return i;
+}
 
 /**
  * Lays cards out like a hand of cards held in a fan: every card pivots around one shared point
@@ -40,14 +128,18 @@ export function Fan({
   facing = 'toward',
   label,
   lift = true,
+  onActiveChange,
 }: {
   items: { key: string | number; node: ReactNode }[];
   facing?: 'toward' | 'away';
   label: string;
-  /** Raise and straighten a card on hover (your own hand). */
+  /** Raise and straighten the card the pointer is on (your own hand). */
   lift?: boolean;
+  /** The card the pointer is on changed (its key, or null): e.g. to show it in the inspector. */
+  onActiveChange?: (key: string | number | null) => void;
 }) {
   const [ref, available] = useAvailableCards();
+  const [active, setActive] = useState<number | null>(null);
   const n = items.length;
   const mid = (n - 1) / 2;
   // Distance between neighbouring cards along the arc: as wide as the space allows (so as much
@@ -72,6 +164,26 @@ export function Fan({
   const width = 2 * Math.abs(slots[0]?.x ?? 0) + 1 + CARD_H * Math.sin(maxRad);
   const height = CARD_H + maxY + 0.06;
 
+  const activate = (i: number | null) => {
+    if (i === active) return;
+    setActive(i);
+    onActiveChange?.(i === null ? null : items[i]!.key);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!lift || e.pointerType === 'touch' || !ref.current) return;
+    const card = ref.current.querySelector<HTMLElement>(`.${styles.slot}`)?.offsetWidth ?? 0;
+    if (card === 0) return;
+    const fan = ref.current.getBoundingClientRect();
+    if (active === null || active >= n) {
+      activate(cardAt(e.clientX, e.clientY, fan, card, slots, spacing, maxY));
+    } else {
+      const u = (e.clientX - (fan.left + fan.width / 2)) / card;
+      const leftEdge = (i: number) =>
+        inCard(e.clientX, e.clientY, fan, card, slots[i]!, maxY).lx + 0.5;
+      activate(stepFrom(active, u, leftEdge, slots));
+    }
+  };
+
   return (
     <div
       ref={ref}
@@ -79,6 +191,8 @@ export function Fan({
       aria-label={label}
       role="group"
       data-crowded={facing === 'toward' && n >= CROWDED ? '' : undefined}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => activate(null)}
       style={
         {
           ['--fan-w' as string]: width,
@@ -91,6 +205,7 @@ export function Fan({
         <div
           key={item.key}
           className={styles.slot}
+          data-active={lift && i === active ? '' : undefined}
           style={
             {
               ['--x' as string]: slots[i]!.x,

@@ -37,19 +37,19 @@ export interface Ability {
   // Static effects while active.
   /** Stat change this card gives to `creature` (which may be itself). */
   statMod?(s: GameState, self: InstanceId, creature: InstanceId): StatDelta | null;
-  /** Extra defense `self` gets in a lane against `opponent` (Pikeman vs cavalry). */
-  laneDefense?(s: GameState, self: InstanceId, opponent: InstanceId): number;
+  /** Extra stats `self` gets in a lane when fighting `opponent` (Pikeman vs cavalry). */
+  laneMod?(s: GameState, self: InstanceId, opponent: InstanceId): StatDelta | null;
   /** Does this card prevent the lane damage of `attacker` (Castle)? */
   preventsDamageFrom?(s: GameState, self: InstanceId, attacker: InstanceId): boolean;
-  /** Cost change for `card` in the owner's shop (Beethoven). */
+  /** Cost change for `card` in the owner's shop (Henry George). */
   shopCostMod?: number;
-  /** Extra damage whenever the owner deals damage to the opponent (Osama Bin Laden). */
+  /** Extra damage whenever the owner deals damage to the opponent (Attila the Hun). */
   damageBonus?: number;
-  /** Extra cards whenever a card effect makes the owner draw (Socrates). */
+  /** Extra cards whenever a card effect makes the owner draw two or more (Socrates). */
   effectDrawBonus?: number;
   /** Extra cards drawn at the end of the owner's turn (Moses). */
   endTurnDrawBonus?: number;
-  /** Leader that lets its owner spend currency for counters and win at a threshold (Eva). */
+  /** Leader that lets its owner spend currency for counters and win at a threshold (The Ancient). */
   worship?: { cost: number; countersToWin: number };
 
   // Triggers while active. They run as queued frames and may request decisions.
@@ -59,8 +59,15 @@ export interface Ability {
   onCombatStart?(ctx: Ctx, self: InstanceId): void;
   /** Just before combat resolves (Julius Caesar, Lifelink). */
   beforeResolution?(ctx: Ctx, self: InstanceId): void;
-  /** After lanes resolve, before cleanup (Archer, Vigilance, Wololo, …). */
+  /** Just after combat resolves, before end-of-combat effects (Thief, The Messiah). */
+  afterResolution?(ctx: Ctx, self: InstanceId): void;
+  /** At the end of combat: after "just after combat resolves", before cleanup (Archer, Charm, …). */
   onCombatEnd?(ctx: Ctx, self: InstanceId): void;
+  /**
+   * Runs (not queued) when this card's owner discards it: from their hand, or from play by an
+   * effect ("its owner discards it"). Not when it goes to the discard pile after combat (Dragon).
+   */
+  onDiscard?(ctx: Ctx, self: InstanceId, owner: PlayerId): void;
 
   /** Continuations for decisions and queued work, registered as "<cardId>:<name>". */
   handlers?: Record<string, Handler>;
@@ -72,4 +79,5 @@ export type TriggerHook =
   | 'onCardBought'
   | 'onCombatStart'
   | 'beforeResolution'
+  | 'afterResolution'
   | 'onCombatEnd';

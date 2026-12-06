@@ -78,16 +78,18 @@ empty, you draw nothing.
      health is at most the blockers' total power.
    - If it isn't blocked, it deals damage equal to its power to the defender.
    - Units don't damage each other: blocking only decides whether damage gets through.
-5. Afterwards, all of the attacker's combat cards count as played this turn, and the defender's
-   go to their discard pile. Combat effects end. The attacker's turn continues, but they can't
-   attack again.
+   Effects that happen "just before combat resolves" come right before this step.
+5. Then effects that happen "just after combat resolves", then "at the end of combat" effects.
+6. **Cleanup**: all of the attacker's combat cards count as played this turn, and the
+   defender's go to their discard pile. Combat effects end. The attacker's turn continues, but
+   they can't attack again.
 
 When several effects trigger at once, the one that came into play last resolves first.
 
 ## Winning
 
-A player at 0 life or less loses. Some cards have other ways to win (${name('eva')}; ${name('sauron')} with
-${name('ring-of-power')}).
+A player at 0 life or less loses. Some cards have other ways to win (${name('the-ancient')}; ${name('the-messiah')} with
+${name('the-message')}).
 
 ## Hidden information
 

@@ -8,12 +8,14 @@ import {
   discardFromHand,
   drawFromEffect,
   gainLife,
+  loseLife,
   moveCard,
   ownerOf,
   supportsInPlay,
 } from '../effects';
+import { endGame } from '../ops';
+import { defOf, instance, player } from '../queries';
 import { nextInt } from '../rng';
-import { defOf, player } from '../queries';
 import { opponentOf } from '../types';
 import { chooseCards, chooseOptions, self, who } from './helpers';
 import type { Ability } from './types';
@@ -24,9 +26,9 @@ const discardFromBattlefield: NonNullable<Ability['handlers']>[string] = (ctx, _
 };
 
 export const CREATURES: Record<string, Ability> = {
-  // At the end of combat, if this dealt damage, the opponent discards a card at random.
+  // Just after combat resolves, if this dealt damage, the opponent discards a card at random.
   thief: {
-    onCombatEnd(ctx, me) {
+    afterResolution(ctx, me) {
       if (!ctx.s.combat?.cardState[me]?.dealtDamage) return;
       const victim = opponentOf(ownerOf(ctx.s, me));
       const hand = player(ctx.s, victim).hand;
@@ -99,9 +101,10 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
-  // +3 defense when fighting cavalry (once, however many cavalry it fights).
+  // +2/+2 when fighting cavalry (once, however many cavalry it fights).
   pikeman: {
-    laneDefense: (s, _me, opponent) => (subtypesOf(s, opponent).includes('cavalry') ? 3 : 0),
+    laneMod: (s, _me, opponent) =>
+      subtypesOf(s, opponent).includes('cavalry') ? { power: 2, defense: 2 } : null,
   },
 
   hero: {
@@ -114,7 +117,7 @@ export const CREATURES: Record<string, Ability> = {
   captain: {
     statMod: (s, me, c) =>
       ownerOf(s, c) === ownerOf(s, me) && subtypesOf(s, c).includes('infantry')
-        ? { power: 2, defense: 2 }
+        ? { power: 1, defense: 1 }
         : null,
   },
 
@@ -132,34 +135,12 @@ export const CREATURES: Record<string, Ability> = {
     handlers: { discard: discardFromBattlefield },
   },
 
-  // Look at the opponent's hand, then you may return this to your hand.
-  falcon: {
-    onPlay(ctx, me, p) {
-      chooseOptions(ctx, {
-        self: me,
-        player: p,
-        options: ['yes', 'no'],
-        min: 1,
-        max: 1,
-        revealed: [...player(ctx.s, opponentOf(p)).hand],
-        then: 'return',
-      });
-    },
-    handlers: {
-      return(ctx, data, choice) {
-        if (
-          choice.options[0] === 'yes' &&
-          player(ctx.s, who(data)).battlefield.includes(self(data))
-        ) {
-          removeFromBattlefield(ctx, self(data), 'effect', 'hand');
-        }
-      },
-    },
-  },
-
+  // Damage from an attacking unit, so Castle prevents it (as it does Archer's).
   crossbowman: {
     onPlay(ctx, me, p) {
-      if (ctx.s.combat?.attacker === p) dealDamage(ctx, p, opponentOf(p), 2, me);
+      if (ctx.s.combat?.attacker === p && !isDamagePrevented(ctx.s, me)) {
+        dealDamage(ctx, p, opponentOf(p), 2, me);
+      }
     },
   },
 
@@ -227,13 +208,12 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
-  // When it blocks, gain life equal to the blocked unit's power at that moment.
+  // When it blocks a unit (its lane resolves as blocked), gain life equal to the blocked
+  // unit's power in that lane.
   'tree-of-life': {
-    onPlay(ctx, me, p) {
-      const combat = ctx.s.combat;
-      if (combat?.defender !== p) return;
-      const blocked = combat.attackers.find((a) => combat.blockers[a]!.includes(me));
-      if (blocked !== undefined) gainLife(ctx, p, powerOf(ctx.s, blocked), me);
+    onCombatEnd(ctx, me) {
+      const power = ctx.s.combat?.cardState[me]?.blockedPower;
+      if (power !== undefined) gainLife(ctx, ownerOf(ctx.s, me), power, me);
     },
   },
 
@@ -248,7 +228,19 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
+  // Just after combat resolves, if The Message is attached to this, its owner wins. Combat damage
+  // comes first, so a player it kills has already lost.
+  'the-messiah': {
+    afterResolution(ctx, me) {
+      const attached = ctx.s.combat?.attachments[me] ?? [];
+      if (attached.some((a) => instance(ctx.s, a).defId === 'the-message')) {
+        endGame(ctx, ownerOf(ctx.s, me), 'alternateWin');
+      }
+    },
+  },
+
   dragon: {
     onPlay: (ctx, _me, p) => void drawFromEffect(ctx, p, 1),
+    onDiscard: (ctx, me, owner) => loseLife(ctx, owner, 3, me),
   },
 };

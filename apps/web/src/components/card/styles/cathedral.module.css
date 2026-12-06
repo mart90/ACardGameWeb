@@ -1,0 +1,578 @@
+/*
+ * Cathedral: stained glass set in lead. A border of jewel-glass segments, a body of deep mottled
+ * glass in the type's colour, the art as a pointed lancet window with radiating panes and a pale
+ * painted roundel, and the rules text on pale grisaille glass. Same markup and positions as the
+ * classic card. All sizes are in cqw (percent of the card's width).
+ */
+
+.card {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f7ecd0;
+  text-align: left;
+  flex: none;
+  transition:
+    transform var(--duration-medium) var(--ease-out),
+    filter var(--duration-medium) var(--ease-out);
+
+  --cg-lead: #16120e;
+  --cg-gold: #f2c75c;
+  --cg-grisaille: #f1e7cc;
+  --cg-ink: #1e160e;
+}
+
+.xs {
+  width: var(--card-w-xs);
+}
+.sm {
+  width: var(--card-w-sm);
+}
+.md {
+  width: var(--card-w-md);
+}
+.lg {
+  width: var(--card-w-lg);
+}
+
+/* Glass colours: amber, sapphire, amethyst, ruby, emerald. */
+.currency {
+  --tc: #d99a1c;
+}
+.action {
+  --tc: #2a62c9;
+}
+.leader {
+  --tc: #8a3fc0;
+}
+.creature {
+  --tc: #c62a24;
+}
+.support {
+  --tc: #1f9a5c;
+}
+
+/*
+ * A lancet: a pointed arch (two arcs of 1.6 times the span) over a rectangle. The arch's height is
+ * fixed in card widths so it keeps its shape however tall the window is, but never more than about
+ * half a short window. The small health lancet sets its own height.
+ */
+.art,
+.art::before,
+.artImage,
+.defense::before,
+.defense::after {
+  --arch-h: min(50cqw, 56%);
+  --arch: polygon(
+    0% 100%,
+    0% var(--arch-h),
+    0.83% calc(var(--arch-h) * 0.86),
+    3.29% calc(var(--arch-h) * 0.722),
+    7.37% calc(var(--arch-h) * 0.587),
+    13.03% calc(var(--arch-h) * 0.456),
+    20.2% calc(var(--arch-h) * 0.33),
+    28.82% calc(var(--arch-h) * 0.212),
+    38.78% calc(var(--arch-h) * 0.101),
+    50% 0%,
+    61.22% calc(var(--arch-h) * 0.101),
+    71.18% calc(var(--arch-h) * 0.212),
+    79.8% calc(var(--arch-h) * 0.33),
+    86.97% calc(var(--arch-h) * 0.456),
+    92.63% calc(var(--arch-h) * 0.587),
+    96.71% calc(var(--arch-h) * 0.722),
+    99.17% calc(var(--arch-h) * 0.86),
+    100% var(--arch-h),
+    100% 100%
+  );
+}
+
+.frame {
+  --frame-shadow: inset 0 0 0 4cqw var(--cg-lead);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  padding: 5.6cqw 5.8cqw 5.2cqw;
+  border-radius: 3cqw;
+  background:
+    /* Light falling through from the upper left. */
+    radial-gradient(ellipse 80% 60% at 25% 15%, rgb(255 255 255 / 0.16), transparent 60%),
+    /* Mottled, uneven glass. */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E")
+      0 0 / 60cqw 60cqw,
+    radial-gradient(
+      ellipse 100% 80% at 50% 40%,
+      color-mix(in oklab, var(--tc) 70%, black),
+      color-mix(in oklab, var(--tc) 35%, black) 85%
+    );
+  box-shadow: var(--frame-shadow), var(--shadow-card);
+  overflow: hidden;
+  /*
+   * No transition on box-shadow: animating the big blurred shadows and glows repaints them on
+   * every frame, which made Chrome use a lot of CPU and GPU just from moving through your hand.
+   */
+}
+
+/* The border: a ring of glass segments in two shades, leaded between each. */
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  padding: 3.3cqw;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 70% 50% at 25% 10%, rgb(255 255 255 / 0.35), transparent 70%),
+    repeating-conic-gradient(
+      from 3deg at 50% 50%,
+      color-mix(in oklab, var(--tc) 80%, white) 0 6.5deg,
+      var(--cg-lead) 6.5deg 7.5deg,
+      color-mix(in oklab, var(--tc) 85%, black) 7.5deg 14deg,
+      var(--cg-lead) 14deg 15deg
+    );
+  box-shadow: inset 0 0 0 0.55cqw var(--cg-lead);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Name: uncial letters glowing like light through pale glass. */
+
+.name {
+  min-height: 11.5cqw;
+  padding: 0 14cqw;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  text-align: var(--card-text-align, center);
+  font-family: 'Almendra', 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 7.8cqw;
+  line-height: 1.05;
+  color: #fff3d2;
+  text-shadow:
+    0 0 0.5cqw var(--cg-lead),
+    0 0.3cqw 0 var(--cg-lead),
+    0 0 2.4cqw rgb(255 214 140 / 0.45);
+}
+
+/* Cost (top-right): a dark glass roundel in a lead ring, with a gold number. */
+.frame > .cost {
+  position: absolute;
+  top: 1.6cqw;
+  right: 1.6cqw;
+  z-index: 3;
+}
+.cost {
+  width: 14.5cqw;
+  height: 14.5cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.4), transparent 35%),
+    radial-gradient(circle at 50% 50%, #3b3f68, #171a2e 80%);
+  box-shadow:
+    inset 0 0 0 0.9cqw var(--cg-lead),
+    inset 0 0 0 1.3cqw rgb(255 255 255 / 0.18),
+    0 0 0 0.4cqw var(--cg-lead),
+    0 0.8cqw 1.6cqw rgb(0 0 0 / 0.55);
+  color: var(--cg-gold);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 8cqw;
+  line-height: 1;
+  text-shadow:
+    0 0.3cqw 0 var(--cg-lead),
+    0 0 1.6cqw rgb(255 200 90 / 0.5);
+}
+
+/* The badge sits just below the arch's springing line, where the window is full width. */
+.badge {
+  position: absolute;
+  top: min(50cqw, 56%);
+  right: 2.6cqw;
+  z-index: 3;
+  padding: 0.4cqw 2.2cqw;
+  border-radius: var(--radius-pill);
+  background: var(--cg-lead);
+  color: var(--cg-gold);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 4.6cqw;
+}
+
+/*
+ * Art: a lancet window. The element itself is the lead (dark, arch-shaped); ::before is the glass
+ * inside it: panes radiating from below, with a pale painted roundel behind the glyph.
+ */
+
+.art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 28%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--cg-lead);
+  clip-path: var(--arch);
+  filter: drop-shadow(0 0 1.5cqw rgb(255 220 150 / 0.2));
+}
+
+.art::before {
+  content: '';
+  position: absolute;
+  inset: 1.1cqw;
+  clip-path: var(--arch);
+  background:
+    radial-gradient(ellipse 60% 45% at 35% 30%, rgb(255 255 255 / 0.35), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .8 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E")
+      0 0 / 50cqw 50cqw,
+    radial-gradient(
+      circle at 50% 60%,
+      var(--cg-grisaille) 0 14.5cqw,
+      var(--cg-lead) 14.5cqw 15.6cqw,
+      transparent 15.6cqw
+    ),
+    repeating-conic-gradient(
+      from 0deg at 50% 60%,
+      color-mix(in oklab, var(--tc) 92%, white) 0 13deg,
+      var(--cg-lead) 13deg 14.5deg,
+      color-mix(in oklab, var(--tc) 70%, black) 14.5deg 28.5deg,
+      var(--cg-lead) 28.5deg 30deg
+    );
+}
+
+.artGlyph {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 60%;
+  translate: -50% -50%;
+  width: 21cqw;
+  height: 21cqw;
+  color: var(--cg-lead);
+  stroke-width: 2.2;
+  opacity: 0.85;
+}
+
+/* Rules text: pale grisaille glass in a lead frame. */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6cqw;
+  min-height: 8.5cqw;
+}
+
+.typeLine {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: #fbecc4;
+  text-shadow:
+    0 0.3cqw 0 var(--cg-lead),
+    0 0 1.4cqw rgb(0 0 0 / 0.6);
+}
+
+.text {
+  flex: 0 1 auto;
+  max-height: 48%;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  padding: 2.8cqw 3.6cqw;
+  border-radius: 1cqw;
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 20%, rgb(255 255 255 / 0.6), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .25 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E")
+      0 0 / 50cqw 50cqw,
+    linear-gradient(to bottom, #faf3df, var(--cg-grisaille) 55%, #e2d3ac);
+  box-shadow:
+    inset 0 0 0 0.8cqw var(--cg-lead),
+    inset 0 0 0 1.1cqw rgb(255 255 255 / 0.5),
+    0 0 2cqw rgb(255 230 170 / 0.15);
+  color: var(--cg-ink);
+  text-align: var(--card-text-align, center);
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  font-size: 5.9cqw;
+  line-height: 1.14;
+  overflow: hidden;
+}
+
+.textShort {
+  font-size: 7.6cqw;
+}
+.textMedium {
+  font-size: 6.5cqw;
+}
+.textLong {
+  max-height: 54%;
+  font-size: 5.9cqw;
+}
+
+.text p {
+  margin: 0;
+}
+
+.text strong {
+  font-weight: 700;
+  color: color-mix(in oklab, var(--tc) 70%, black);
+  text-decoration: underline dotted 0.35cqw;
+  text-underline-offset: 0.8cqw;
+  cursor: help;
+}
+
+/* Stats: a ruby roundel for power and a sapphire lancet for health, both leaded. */
+
+.stat {
+  position: relative;
+  flex: none;
+  width: 15cqw;
+  height: 15cqw;
+  margin: -1.6cqw -1.4cqw -2cqw;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 8.2cqw;
+  line-height: 1;
+  filter: drop-shadow(0 0.7cqw 1cqw rgb(0 0 0 / 0.55));
+}
+
+.stat::before,
+.stat::after {
+  content: '';
+  position: absolute;
+}
+
+.stat span {
+  position: relative;
+  z-index: 1;
+  -webkit-text-stroke: 1.5cqw var(--cg-lead);
+  paint-order: stroke fill;
+}
+
+.statGlyph {
+  position: absolute;
+  z-index: 1;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  opacity: 0.18;
+}
+
+.power::before {
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.5), transparent 38%),
+    radial-gradient(circle, #e5413a, #a5141a 60%, #5a070c);
+  box-shadow:
+    inset 0 0 0 0.9cqw var(--cg-lead),
+    0 0 0 0.3cqw var(--cg-lead);
+}
+
+/* Health: a small lancet window of sapphire glass. */
+.defense {
+  padding-top: 2.6cqw;
+}
+.defense::before,
+.defense::after {
+  --arch-h: 48%;
+}
+.defense::before,
+.defense::after {
+  clip-path: var(--arch);
+}
+.defense::before {
+  inset: -1cqw 0.6cqw 0;
+  background: var(--cg-lead);
+}
+.defense::after {
+  inset: 0 1.5cqw 0.9cqw;
+  background:
+    radial-gradient(ellipse 60% 50% at 35% 30%, rgb(255 255 255 / 0.45), transparent 70%),
+    linear-gradient(to bottom, #4f8ce6, #1c4fae 55%, #0d2a66);
+}
+
+.buffed span,
+.cost.buffed {
+  color: var(--stat-buffed);
+}
+.debuffed span,
+.cost.debuffed {
+  color: var(--stat-debuffed);
+}
+.stat.buffed,
+.cost.buffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-buffed)) drop-shadow(0 0 0.35cqw var(--stat-buffed));
+}
+.stat.debuffed,
+.cost.debuffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-debuffed))
+    drop-shadow(0 0 0.35cqw var(--stat-debuffed));
+}
+
+/* Currency value (top-left): an amber glass roundel. */
+.frame > .value {
+  position: absolute;
+  top: 1.2cqw;
+  left: 1.2cqw;
+  z-index: 3;
+}
+.value {
+  width: 16.5cqw;
+  height: 16.5cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.65), transparent 40%),
+    radial-gradient(circle, #ffd36a, #e49a1c 55%, #8a4f08);
+  box-shadow:
+    inset 0 0 0 0.9cqw var(--cg-lead),
+    0 0 0 0.3cqw var(--cg-lead),
+    0 0.8cqw 1.6cqw rgb(0 0 0 / 0.55);
+  color: #2a1604;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  font-size: 9.6cqw;
+  line-height: 1;
+  text-shadow: 0 0.3cqw 0 rgb(255 240 190 / 0.6);
+}
+
+/* Card art: a full picture filling the lancet, inside its lead. */
+.artImage {
+  position: absolute;
+  inset: 1.1cqw;
+  width: calc(100% - 2.2cqw);
+  height: calc(100% - 2.2cqw);
+  object-fit: cover;
+  clip-path: var(--arch);
+}
+
+/*
+ * In a crowded hand names align left: on currency, start 3.5cqw clear of the value coin.
+ * --card-crowded is 1 there (set by the hand), 0 elsewhere.
+ */
+.currency .name {
+  padding-left: calc(14cqw + var(--card-crowded, 0) * 1.4cqw);
+}
+
+/* Interaction states */
+
+.interactive {
+  cursor: pointer;
+}
+.interactive:hover,
+.interactive:focus-visible {
+  transform: translateY(-3%);
+  z-index: 1;
+}
+.interactive:hover .frame,
+.interactive:focus-visible .frame {
+  box-shadow: var(--frame-shadow), var(--shadow-card-lifted);
+}
+
+.playable .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1cqw var(--color-playable),
+    0 0 6cqw color-mix(in oklab, var(--color-playable) 60%, transparent);
+}
+
+.selected {
+  transform: translateY(-5%);
+}
+.selected .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-selected),
+    0 0 8cqw color-mix(in oklab, var(--color-selected) 70%, transparent);
+}
+
+.targetable .frame,
+.targetable:hover .frame,
+.targetable:focus-visible .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-targetable),
+    0 0 8cqw var(--color-targetable);
+}
+
+.dimmed {
+  filter: grayscale(0.7) brightness(0.6);
+}
+
+/* Card back: a rose window. */
+
+.backFrame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3cqw;
+  background:
+    radial-gradient(ellipse 80% 60% at 25% 15%, rgb(255 255 255 / 0.12), transparent 60%),
+    radial-gradient(ellipse at 50% 45%, #2a2350, #110e20 80%);
+  box-shadow:
+    inset 0 0 0 0.6cqw var(--cg-lead),
+    inset 0 0 0 3cqw #3a2f6e,
+    inset 0 0 0 3.6cqw var(--cg-lead),
+    var(--shadow-card);
+}
+
+.backEmblem {
+  width: 50cqw;
+  height: 50cqw;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--cg-gold) 0 9%, var(--cg-lead) 9% 12%, transparent 12%),
+    radial-gradient(circle, transparent 0 40%, var(--cg-lead) 40% 43%, transparent 43%),
+    radial-gradient(circle, transparent 0 70%, var(--cg-lead) 70% 73%, transparent 73%),
+    repeating-conic-gradient(
+      #c62a24 0 13.5deg,
+      var(--cg-lead) 13.5deg 15deg,
+      #2a62c9 15deg 28.5deg,
+      var(--cg-lead) 28.5deg 30deg
+    );
+  box-shadow:
+    0 0 0 1cqw var(--cg-lead),
+    0 0 8cqw rgb(120 140 255 / 0.25);
+}
+
+.backCount {
+  position: absolute;
+  bottom: 6cqw;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 11cqw;
+  color: var(--cg-gold);
+  text-shadow: 0 0.6cqw 1.2cqw rgb(0 0 0 / 0.8);
+}

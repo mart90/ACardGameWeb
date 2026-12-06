@@ -16,7 +16,7 @@ export interface CardInstance {
   owner: PlayerId | null;
   /** Tokens stop existing when they leave the battlefield. */
   token?: true;
-  /** Counters on the card (Eva's worship counters). */
+  /** Counters on the card (The Ancient's worship counters). */
   counters?: number;
   /** When the card last entered the leader slot or battlefield; orders triggers (last in, first). */
   enteredAt?: number;
@@ -73,6 +73,8 @@ export interface CombatCardState {
   choices?: string[];
   /** Goes to its owner's hand when combat is cleaned up (Vigilance). */
   returnToHand?: boolean;
+  /** Blocked an attacker successfully: that attacker's power when its lane resolved (Tree of life). */
+  blockedPower?: number;
 }
 
 /**
@@ -100,10 +102,7 @@ export interface CombatState {
 }
 
 /** Effects that last until the end of the current turn, for the turn player. */
-export type TurnEffect =
-  | { kind: 'shopDiscount'; amount: number }
-  | { kind: 'shopLevel'; level: Tier }
-  | { kind: 'freeTrade' };
+export type TurnEffect = { kind: 'shopDiscount'; amount: number } | { kind: 'freeTrade' };
 
 export interface TurnState {
   /** Currency cards played this turn and the value each one added (Black market). */

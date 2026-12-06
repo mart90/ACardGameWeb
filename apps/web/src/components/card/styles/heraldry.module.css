@@ -1,0 +1,586 @@
+/*
+ * Heraldry: a coat of arms. Each type is a tincture (Or, azure, purpure, gules, vert) as a
+ * damasked field inside a burnished gold bordure. The name is on a cream bar framed like the art
+ * window, the art shows the type's charge on a quartered field, and the rules text is on a
+ * scroll. Power is a torteau (red roundel), health an azure shield. Same markup and positions as
+ * the classic card.
+ * All sizes are in cqw (percent of the card's width).
+ */
+
+.card {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f6eed8;
+  text-align: left;
+  flex: none;
+  transition:
+    transform var(--duration-medium) var(--ease-out),
+    filter var(--duration-medium) var(--ease-out);
+
+  --hr-or: #d9a82e;
+  --hr-or-hi: #f8dc85;
+  --hr-or-lo: #8a5f12;
+  --hr-sable: #1a1410;
+  --hr-argent: #eeece4;
+  --hr-scroll: #f3e8cb;
+  --hr-ink: #22170d;
+}
+
+.xs {
+  width: var(--card-w-xs);
+}
+.sm {
+  width: var(--card-w-sm);
+}
+.md {
+  width: var(--card-w-md);
+}
+.lg {
+  width: var(--card-w-lg);
+}
+
+/*
+ * Tinctures: the field colour (--tc), the charge in the art (--tc-glyph: Or on a colour, sable on
+ * the Or field, so metal never sits on metal) and keywords in the rules text (--tc-charge).
+ */
+.card {
+  --tc-glyph: var(--hr-or-hi);
+}
+.currency {
+  --tc: #b9861c;
+  --tc-charge: #a87412;
+  --tc-glyph: var(--hr-sable);
+}
+.action {
+  --tc: #1f4f9e;
+  --tc-charge: #1f4f9e;
+}
+.leader {
+  --tc: #6a2d88;
+  --tc-charge: #6a2d88;
+}
+.creature {
+  --tc: #a91f1d;
+  --tc-charge: #a91f1d;
+}
+.support {
+  --tc: #1d7440;
+  --tc-charge: #1d7440;
+}
+
+.frame {
+  --frame-shadow: inset 0 0 0 2.2cqw rgb(0 0 0 / 0.35), inset 0 0 0 2.6cqw rgb(0 0 0 / 0.2);
+  /* The title bar's position: the coins are centred on it. */
+  --bar-top: 3.8cqw;
+  --bar-h: 13cqw;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* No gaps: the title bar, art and rules text form one framed panel (see .art and .text). */
+  gap: 0;
+  padding: var(--bar-top) 4.2cqw 3.8cqw;
+  border-radius: 4cqw;
+  background:
+    /* Damask: a lozenge diaper of light and dark threads. */
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.055) 0 0.35cqw, transparent 0.35cqw 5cqw),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.12) 0 0.35cqw, transparent 0.35cqw 5cqw),
+    radial-gradient(circle, rgb(255 255 255 / 0.09) 0 0.7cqw, transparent 0.9cqw) 0 0 / 7.07cqw
+      7.07cqw,
+    radial-gradient(
+      ellipse 110% 80% at 50% 25%,
+      color-mix(in oklab, var(--tc) 82%, white),
+      var(--tc) 45%,
+      color-mix(in oklab, var(--tc) 55%, black) 100%
+    );
+  box-shadow: var(--frame-shadow), var(--shadow-card);
+  overflow: hidden;
+  /*
+   * No transition on box-shadow: animating the big blurred shadows and glows repaints them on
+   * every frame, which made Chrome use a lot of CPU and GPU just from moving through your hand.
+   */
+}
+
+/* The bordure: burnished gold with a dark edge on both sides. */
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  padding: 1.8cqw;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--hr-or-hi),
+    var(--hr-or) 22%,
+    var(--hr-or-lo) 45%,
+    var(--hr-or-hi) 62%,
+    var(--hr-or) 80%,
+    var(--hr-or-lo)
+  );
+  box-shadow:
+    inset 0 0 0 0.35cqw var(--hr-sable),
+    inset 0 0 0 0.6cqw rgb(255 240 200 / 0.45);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * Name: a cream bar in the same gold-edged frame as the art window, exactly as wide as it; the
+ * coins sit over its ends.
+ */
+
+.name {
+  flex: none;
+  height: var(--bar-h);
+  padding: 0 14cqw;
+  border-radius: 1.6cqw 1.6cqw 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  text-align: var(--card-text-align, center);
+  font-family: 'Cinzel', Georgia, serif;
+  /* Heavier than the other Cinzel text: names have to stay readable on small cards. */
+  font-weight: 800;
+  font-size: 6.6cqw;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--hr-ink);
+  background: linear-gradient(to bottom, #fbf3dc, #eadbb3 70%, #d9c494);
+  box-shadow:
+    inset 0 0 0 0.45cqw var(--hr-sable),
+    inset 0 0 0 1.1cqw var(--hr-or),
+    inset 0 0 0 1.45cqw var(--hr-sable);
+}
+
+/* Cost (top-right): a sable roundel rimmed and numbered in Or, centred on the title bar. */
+.frame > .cost {
+  position: absolute;
+  top: calc(var(--bar-top) + var(--bar-h) / 2 - 7.25cqw);
+  right: 1.6cqw;
+  z-index: 3;
+}
+.cost {
+  width: 14.5cqw;
+  height: 14.5cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #4a3f34, var(--hr-sable) 70%);
+  box-shadow:
+    inset 0 0 0 0.9cqw var(--hr-or),
+    inset 0 0 0 1.2cqw var(--hr-or-lo),
+    0 0 0 0.45cqw var(--hr-sable),
+    0 0.8cqw 1.6cqw rgb(0 0 0 / 0.5);
+  color: var(--hr-or-hi);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 8cqw;
+  line-height: 1;
+  /* Cinzel's figures sit 0.05em high in their line box: padding moves them down by half its size. */
+  padding-top: 0.1em;
+}
+
+.badge {
+  position: absolute;
+  /* Inside the art window, clear of its frame and of the cost coin above it. */
+  top: 3.6cqw;
+  right: 2.6cqw;
+  z-index: 3;
+  padding: 0.4cqw 2.4cqw;
+  border-radius: var(--radius-pill);
+  background: var(--hr-sable);
+  box-shadow: inset 0 0 0 0.35cqw var(--hr-or);
+  color: var(--hr-or-hi);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 4.6cqw;
+}
+
+/* Art: a quartered field in a gold-edged window, the type's charge laid straight on it. */
+
+.art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 28%;
+  display: grid;
+  place-items: center;
+  /* Its top frame lies over the title bar's bottom one, so they share a single edge. */
+  margin-top: -1.45cqw;
+  border-radius: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(0 0 0 / 0.4)),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.06) 0 0.3cqw, transparent 0.3cqw 3.5cqw),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.06) 0 0.3cqw, transparent 0.3cqw 3.5cqw),
+    conic-gradient(
+      color-mix(in oklab, var(--tc) 72%, black) 25%,
+      color-mix(in oklab, var(--tc) 90%, white) 0 50%,
+      color-mix(in oklab, var(--tc) 72%, black) 0 75%,
+      color-mix(in oklab, var(--tc) 90%, white) 0
+    );
+  box-shadow:
+    inset 0 0 0 0.45cqw var(--hr-sable),
+    inset 0 0 0 1.1cqw var(--hr-or),
+    inset 0 0 0 1.45cqw var(--hr-sable),
+    inset 0 0 4cqw rgb(0 0 0 / 0.45);
+}
+
+.artGlyph {
+  position: relative;
+  width: min(38cqw, 62%);
+  height: min(38cqw, 62%);
+  color: var(--tc-glyph);
+  stroke-width: 2;
+  filter: drop-shadow(0 0.45cqw 0 rgb(0 0 0 / 0.45)) drop-shadow(0 0 1.6cqw rgb(0 0 0 / 0.35));
+}
+
+/* Rules text on a scroll. */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6cqw;
+  min-height: 8.5cqw;
+  margin-top: 1.6cqw;
+}
+
+.typeLine {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: #fbf1d6;
+  text-shadow:
+    0 0.25cqw 0 rgb(0 0 0 / 0.6),
+    0 0 1.2cqw rgb(0 0 0 / 0.5);
+}
+
+.text {
+  flex: 0 1 auto;
+  max-height: 48%;
+  display: flex;
+  align-items: center;
+  justify-content: var(--card-text-align, center);
+  /* The panel's last part: its top frame lies over the art's bottom one. */
+  margin-top: -1.45cqw;
+  padding: 2.8cqw 3.6cqw;
+  border-radius: 0 0 1.6cqw 1.6cqw;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 50%, transparent 60%, rgb(140 100 40 / 0.22)),
+    linear-gradient(to bottom, #fbf4df, var(--hr-scroll) 60%, #e7d6ad);
+  box-shadow:
+    inset 0 0 0 0.45cqw var(--hr-sable),
+    inset 0 0 0 1.1cqw var(--hr-or),
+    inset 0 0 0 1.45cqw var(--hr-sable);
+  color: var(--hr-ink);
+  text-align: var(--card-text-align, center);
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  font-size: 5.7cqw;
+  line-height: 1.17;
+  overflow: hidden;
+}
+
+.textShort {
+  font-size: 7.4cqw;
+}
+.textMedium {
+  font-size: 6.3cqw;
+}
+.textLong {
+  max-height: 54%;
+  font-size: 5.6cqw;
+}
+
+.text p {
+  margin: 0;
+}
+
+.text strong {
+  font-weight: 700;
+  color: color-mix(in oklab, var(--tc-charge) 80%, black);
+  text-decoration: underline dotted 0.35cqw;
+  text-underline-offset: 0.8cqw;
+  cursor: help;
+}
+
+/* Stats */
+
+.stat {
+  position: relative;
+  flex: none;
+  width: 15cqw;
+  height: 15cqw;
+  margin: -1.6cqw -1.4cqw -2cqw;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 8.2cqw;
+  line-height: 1;
+  filter: drop-shadow(0 0.7cqw 1cqw rgb(0 0 0 / 0.5));
+}
+
+.stat::before,
+.stat::after {
+  content: '';
+  position: absolute;
+}
+
+.stat span {
+  position: relative;
+  z-index: 1;
+  /* Cinzel's figures sit 0.05em high in their line box. */
+  translate: 0 0.05em;
+  -webkit-text-stroke: 1.5cqw rgb(0 0 0 / 0.75);
+  paint-order: stroke fill;
+}
+
+.statGlyph {
+  position: absolute;
+  z-index: 1;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  opacity: 0.18;
+}
+
+/* Torteau: a gules roundel rimmed in Or. */
+.power::before {
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 30%,
+    var(--hr-or-hi),
+    var(--hr-or) 50%,
+    var(--hr-or-lo)
+  );
+  box-shadow: 0 0 0 0.45cqw var(--hr-sable);
+}
+.power::after {
+  inset: 1.1cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ea6a5a, #b3201e 50%, #5e0c0b);
+}
+
+/*
+ * Health: an azure drop rimmed in Or. A square with one sharp corner, turned so the corner points
+ * up; its round part is centred on the stat, so the number sits in the middle of it. Its point may
+ * overlap the rules text a little. The rim is the shape's own border (one shape, so its thickness
+ * can't differ between sides through rounding, as two stacked layers did), and both colours shade
+ * outward from the centre of the round part, so the turned drop is lit evenly all round.
+ */
+.defense::before {
+  inset: 0.6cqw;
+  /* One flat gold all round: a gradient centred on the round part darkened the point. */
+  border: 1.1cqw solid var(--hr-or);
+  border-radius: 50% 0 50% 50%;
+  rotate: -45deg;
+  translate: 0 0.5cqw;
+  background: radial-gradient(circle closest-side, #6d97e2, #2a5bb2 70%, #1d4a99) padding-box;
+  box-shadow: 0 0 0 0.45cqw var(--hr-sable);
+}
+.defense::after {
+  content: none;
+}
+.defense span {
+  translate: 0 calc(0.05em + 0.5cqw);
+}
+
+.buffed span,
+.cost.buffed {
+  color: var(--stat-buffed);
+}
+.debuffed span,
+.cost.debuffed {
+  color: var(--stat-debuffed);
+}
+.stat.buffed,
+.cost.buffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-buffed)) drop-shadow(0 0 0.35cqw var(--stat-buffed));
+}
+.stat.debuffed,
+.cost.debuffed {
+  filter: drop-shadow(0 0 0.35cqw var(--stat-debuffed))
+    drop-shadow(0 0 0.35cqw var(--stat-debuffed));
+}
+
+/* Currency value (top-left): a bezant (gold roundel) with a sable number, centred on the title bar. */
+.frame > .value {
+  position: absolute;
+  top: calc(var(--bar-top) + var(--bar-h) / 2 - 8.25cqw);
+  left: 1.2cqw;
+  z-index: 3;
+}
+.value {
+  width: 16.5cqw;
+  height: 16.5cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff4c8, var(--hr-or) 45%, var(--hr-or-lo));
+  box-shadow:
+    inset 0 0 0 0.7cqw rgb(120 80 10 / 0.5),
+    0 0 0 0.5cqw var(--hr-sable),
+    0 0.8cqw 1.6cqw rgb(0 0 0 / 0.5);
+  color: var(--hr-sable);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  font-size: 9.6cqw;
+  line-height: 1;
+  /* As on the cost coin: centres the figures. */
+  padding-top: 0.1em;
+}
+
+/* Without rules text the art window ends the panel: round its bottom corners. */
+.art:not(:has(+ .text)) {
+  border-radius: 0 0 1.6cqw 1.6cqw;
+}
+
+/* Card art: a full picture filling the window inside its gold edge. */
+.artImage {
+  position: absolute;
+  inset: 1.45cqw;
+  width: calc(100% - 2.9cqw);
+  height: calc(100% - 2.9cqw);
+  object-fit: cover;
+}
+
+/* Cinzel's question mark also sits 0.016em left of centre (Cobalt, Black market). */
+.value[data-value='?'] {
+  padding-left: 0.032em;
+}
+
+/*
+ * In a crowded hand names align left: on currency, start 3.5cqw clear of the value coin.
+ * --card-crowded is 1 there (set by the hand), 0 elsewhere.
+ */
+.currency .name {
+  padding-left: calc(14cqw + var(--card-crowded, 0) * 3cqw);
+}
+
+/* Interaction states */
+
+.interactive {
+  cursor: pointer;
+}
+.interactive:hover,
+.interactive:focus-visible {
+  transform: translateY(-3%);
+  z-index: 1;
+}
+.interactive:hover .frame,
+.interactive:focus-visible .frame {
+  box-shadow: var(--frame-shadow), var(--shadow-card-lifted);
+}
+
+.playable .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1cqw var(--color-playable),
+    0 0 6cqw color-mix(in oklab, var(--color-playable) 60%, transparent);
+}
+
+.selected {
+  transform: translateY(-5%);
+}
+.selected .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-selected),
+    0 0 8cqw color-mix(in oklab, var(--color-selected) 70%, transparent);
+}
+
+.targetable .frame,
+.targetable:hover .frame,
+.targetable:focus-visible .frame {
+  box-shadow:
+    var(--frame-shadow),
+    0 0 0 1.4cqw var(--color-targetable),
+    0 0 8cqw var(--color-targetable);
+}
+
+.dimmed {
+  filter: grayscale(0.7) brightness(0.6);
+}
+
+/* Card back: quarterly azure and gules within a gold bordure, an argent shield at the centre. */
+
+.backFrame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4cqw;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 0.35cqw, transparent 0.35cqw 5cqw),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.12) 0 0.35cqw, transparent 0.35cqw 5cqw),
+    conic-gradient(#1f4f9e 25%, #a91f1d 0 50%, #1f4f9e 0 75%, #a91f1d 0);
+  box-shadow:
+    inset 0 0 0 0.5cqw var(--hr-sable),
+    inset 0 0 0 2.8cqw var(--hr-or),
+    inset 0 0 0 3.2cqw var(--hr-sable),
+    var(--shadow-card);
+}
+
+.backEmblem {
+  width: 40cqw;
+  aspect-ratio: 5 / 6;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      var(--hr-or) 0 22%,
+      var(--hr-or-lo) 23% 26%,
+      transparent 27%
+    ),
+    linear-gradient(165deg, #ffffff, var(--hr-argent) 45%, #b9b6ad);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 40%,
+    97% 60%,
+    89% 76%,
+    74% 89%,
+    50% 100%,
+    26% 89%,
+    11% 76%,
+    3% 60%,
+    0 40%
+  );
+  filter: drop-shadow(0 0 0.6cqw var(--hr-sable));
+}
+
+.backCount {
+  position: absolute;
+  bottom: 6cqw;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: 11cqw;
+  color: var(--hr-or-hi);
+  text-shadow: 0 0.6cqw 1.2cqw rgb(0 0 0 / 0.8);
+}
