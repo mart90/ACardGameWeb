@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { viewFor } from '../src';
-import {
-  act,
-  decide,
-  give,
-  giveMany,
-  newGame,
-  playCombat,
-  playNew,
-  resolveCombat,
-} from './helpers';
+import { act, decide, give, giveMany, newGame, playCombat, playNew } from './helpers';
 
 // What player 0 knows about player 1's hand is players[1].knownByOpponent.
 
@@ -68,11 +59,11 @@ describe("knowledge of the opponent's hand", () => {
     expect(c.players[1].knownByOpponent).toContain('knight');
   });
 
-  it('known cards leave knowledge when discarded at random (Thief)', () => {
+  it('known cards leave knowledge when discarded (Plunder)', () => {
     let s = newGame();
-    // Player 1's hand is four known Silvers; Thief makes them discard one.
-    const { state } = playCombat(s, [{ p: 0, card: 'thief' }]);
-    s = resolveCombat(state).state;
+    // Player 1's hand is four known Silvers; Plunder makes them discard one.
+    s = playNew(s, 0, 'plunder').state;
+    s = decide(s, { cards: [s.players[1].hand[0]!] }).state; // no units to discard: no more choice
     expect(s.players[1].hand).toHaveLength(3);
     expect(s.players[1].knownByOpponent).toHaveLength(3);
   });

@@ -98,8 +98,8 @@ function checkBlockIgnoringTaunt(s: GameState, b: Blocker, attacker: InstanceId)
 
   const blockerTypes = def.subtypes;
   const attackerTypes = subtypesOf(s, attacker);
-  if (hasKeyword(s, attacker, 'onlyBlockableByRanged') && !blockerTypes.includes('ranged')) {
-    return 'Only ranged creatures can block that creature';
+  if (hasKeyword(s, attacker, 'unblockableByInfantry') && blockerTypes.includes('infantry')) {
+    return "Infantry can't block that creature";
   }
   if (
     attackerTypes.includes('flying') &&

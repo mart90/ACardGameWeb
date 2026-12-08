@@ -87,7 +87,7 @@ export interface DerivedView {
   refreshPayments: RefreshPayment[];
   /**
    * What each currency card in the viewer's hand would add if played right now (Cobalt and
-   * Black market vary), and what each currency card played this turn actually added.
+   * Cobalt varies), and what each currency card played this turn actually added.
    */
   currencyValues: Record<InstanceId, number>;
 }
@@ -150,6 +150,7 @@ export function viewFor(s: GameState, viewer: PlayerId): GameView {
     show(s.shopDiscards[tier]);
   }
   show(s.exile);
+  if (s.combat) show(s.combat.setAside);
 
   const d = s.pending.decision;
   const mine = d?.player === viewer;

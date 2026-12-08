@@ -163,12 +163,14 @@ export const ACTIONS: Record<string, Ability> = {
     },
   },
 
+  // Choose one: discard a card to draw two cards, or gain a Silver. With an empty hand, only the
+  // Silver can be chosen.
   reason: {
     onPlay(ctx, me, p) {
       chooseOptions(ctx, {
         self: me,
         player: p,
-        options: ['draw', 'silver'],
+        options: player(ctx.s, p).hand.length > 0 ? ['draw', 'silver'] : ['silver'],
         min: 1,
         max: 1,
         then: 'apply',
@@ -176,8 +178,24 @@ export const ACTIONS: Record<string, Ability> = {
     },
     handlers: {
       apply(ctx, data, choice) {
-        if (choice.options[0] === 'silver') gainCard(ctx, who(data), 'silver');
-        else drawFromEffect(ctx, who(data), 2);
+        const p = who(data);
+        if (choice.options[0] === 'silver') {
+          gainCard(ctx, p, 'silver');
+          return;
+        }
+        chooseCards(ctx, {
+          self: self(data),
+          player: p,
+          cards: [...player(ctx.s, p).hand],
+          min: 1,
+          max: 1,
+          then: 'discard',
+        });
+      },
+      discard(ctx, data, choice) {
+        const p = who(data);
+        for (const c of choice.cards) discardFromHand(ctx, p, c);
+        if (choice.cards.length > 0) drawFromEffect(ctx, p, 2);
       },
     },
   },
@@ -303,13 +321,13 @@ export const ACTIONS: Record<string, Ability> = {
 
   university: {
     onPlay(ctx, me, p) {
-      drawFromEffect(ctx, p, 2);
-      gainLife(ctx, p, 1, me);
+      drawFromEffect(ctx, p, 1);
+      gainLife(ctx, p, 2, me);
     },
   },
 
-  // Look at the opponent's hand and choose a currency card from it. Then you may discard units
-  // from your hand: if their total base power is 6 or more, the opponent exiles that card;
+  // Look at the opponent's hand and choose a currency card from it. Then you may discard non-siege
+  // units from your hand: if their total base power is 6 or more, the opponent exiles that card;
   // otherwise, they discard it.
   plunder: {
     onPlay(ctx, me, p) {
@@ -329,7 +347,10 @@ export const ACTIONS: Record<string, Ability> = {
         const target = choice.cards[0];
         if (target === undefined) return;
         const p = who(data);
-        const units = player(ctx.s, p).hand.filter((c) => defOf(ctx.s, c).type === 'creature');
+        const units = player(ctx.s, p).hand.filter((c) => {
+          const def = defOf(ctx.s, c);
+          return def.type === 'creature' && !def.subtypes.includes('siege');
+        });
         chooseCards(ctx, {
           self: self(data),
           player: p,

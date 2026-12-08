@@ -60,7 +60,7 @@ export function costOf(s: GameState, iid: InstanceId): number | null {
   return Math.max(0, cost);
 }
 
-/** The currency a card would add if `p` played it now (Cobalt and Black market vary). */
+/** The currency a card would add if `p` played it now (Cobalt varies). */
 export function currencyValueOf(s: GameState, iid: InstanceId, p: PlayerId): number {
   const ability = getAbility(instance(s, iid).defId);
   return ability?.value ? ability.value(s, iid, p) : (defOf(s, iid).value ?? 0);

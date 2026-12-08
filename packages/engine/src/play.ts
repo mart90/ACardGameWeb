@@ -59,10 +59,9 @@ export function playCard(ctx: Ctx, p: PlayerId, iid: InstanceId, target?: Instan
       break;
     case 'support':
       if (def.supportKind === 'instant') {
-        // Instant supports resolve and leave: the attacker's to "played this turn", the
-        // defender's to their discard pile.
+        // Instant supports resolve and are set aside until cleanup.
         removeFrom(ps.hand, iid);
-        (ctx.s.combat!.attacker === p ? ps.played : ps.discard).push(iid);
+        ctx.s.combat!.setAside.push(iid);
       } else {
         placeOnBattlefield(ctx, p, iid, target);
       }

@@ -31,7 +31,7 @@ export interface CardProps {
   power?: number;
   defense?: number;
   cost?: number | null;
-  /** Live currency value (e.g. Cobalt or Black market if played right now). */
+  /** Live currency value (e.g. Cobalt if played right now). */
   value?: number;
   /** Interaction states. */
   playable?: boolean;

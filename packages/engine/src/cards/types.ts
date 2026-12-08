@@ -14,7 +14,7 @@ export type Keyword =
   | 'overwhelming'
   | 'taunt'
   | 'cannotBlock'
-  | 'onlyBlockableByRanged'
+  | 'unblockableByInfantry'
   | 'canBlockFlying'
   | 'exileWhenBlocked'
   /** The opponent's support cards don't affect it (Falcon). */

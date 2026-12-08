@@ -29,9 +29,9 @@ function boughtToHand(ctx: Parameters<NonNullable<Ability['onPlay']>>[0], card: 
 }
 
 export const LEADERS: Record<string, Ability> = {
-  'marcus-aurelius': {
-    onTurnStart(ctx, me, p) {
-      if (p === ownerOf(ctx.s, me)) player(ctx.s, p).freeRefreshes++;
+  socrates: {
+    onLifeGained(ctx, me, p) {
+      if (p === ownerOf(ctx.s, me)) drawFromEffect(ctx, p, 1);
     },
   },
 
@@ -103,7 +103,7 @@ export const LEADERS: Record<string, Ability> = {
     },
   },
 
-  gandhi: {
+  'joan-of-arc': {
     onCombatStart(ctx, me) {
       const p = ownerOf(ctx.s, me);
       if (ctx.s.combat?.defender !== p) return;
@@ -120,25 +120,51 @@ export const LEADERS: Record<string, Ability> = {
     },
   },
 
-  moses: { endTurnDrawBonus: 1 },
+  machiavelli: { endTurnDrawBonus: 1 },
 
-  socrates: { effectDrawBonus: 1 },
+  shakespeare: { effectDrawBonus: 1 },
 
-  'genghis-khan': {
+  subutai: {
     statMod: (s, me, c) =>
       sameOwner(s, me, c) && subtypesOf(s, c).includes('cavalry') ? { power: 1, defense: 1 } : null,
   },
 
+  // Your attacking creatures have +2 power.
   napoleon: {
-    statMod: (s, me, c) => (sameOwner(s, me, c) ? { power: 2 } : null),
+    statMod: (s, me, c) =>
+      sameOwner(s, me, c) && s.combat?.attacker === ownerOf(s, me) ? { power: 2 } : null,
   },
 
-  // When you play an action costing 4 or less, you may pay 1 life to resolve it again (with its
-  // own fresh choices: Trade discards another card).
-  'albert-einstein': {
+  // Cards in your shop cost 1 less (computed; fixes A5).
+  'henry-george': { shopCostMod: -1 },
+
+  victoria: {
+    onCardBought(ctx, me, bought, by) {
+      if (by === ownerOf(ctx.s, me)) boughtToHand(ctx, bought);
+    },
+  },
+
+  // At the end of your turn: gain 4 life if you did not attack, otherwise lose 2 life.
+  gandhi: {
+    atEndOfTurn(ctx, me, p) {
+      if (player(ctx.s, p).attackedThisTurn) loseLife(ctx, p, 2, me);
+      else gainLife(ctx, p, 4, me);
+    },
+  },
+
+  beethoven: {
     onCardPlayed(ctx, me, played, by) {
-      const def = defOf(ctx.s, played);
-      if (by !== ownerOf(ctx.s, me) || def.type !== 'action' || (def.cost ?? 99) > 4) return;
+      if (by === ownerOf(ctx.s, me) && defOf(ctx.s, played).type === 'action') {
+        drawFromEffect(ctx, by, 1);
+      }
+    },
+  },
+
+  // When you play an action, you may pay 1 life to resolve it again (with its own fresh choices:
+  // Trade discards another card).
+  einstein: {
+    onCardPlayed(ctx, me, played, by) {
+      if (by !== ownerOf(ctx.s, me) || defOf(ctx.s, played).type !== 'action') return;
       chooseOptions(ctx, {
         self: me,
         player: by,
@@ -160,29 +186,6 @@ export const LEADERS: Record<string, Ability> = {
       },
     },
   },
-
-  victoria: {
-    onCardBought(ctx, me, bought, by) {
-      if (by === ownerOf(ctx.s, me)) boughtToHand(ctx, bought);
-    },
-  },
-
-  // Your defending creatures have +5 power (fixes A2: the legacy version never applied).
-  'joan-of-arc': {
-    statMod: (s, me, c) =>
-      sameOwner(s, me, c) && s.combat?.defender === ownerOf(s, me) ? { power: 5 } : null,
-  },
-
-  elizabeth: {
-    onCardPlayed(ctx, me, played, by) {
-      if (by === ownerOf(ctx.s, me) && defOf(ctx.s, played).type === 'action') {
-        drawFromEffect(ctx, by, 1);
-      }
-    },
-  },
-
-  // Cards in your shop cost 2 less (computed; fixes A5).
-  'henry-george': { shopCostMod: -2 },
 
   'the-ancient': { worship: { cost: 5, countersToWin: 10 } },
 };

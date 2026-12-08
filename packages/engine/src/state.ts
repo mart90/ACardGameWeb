@@ -99,13 +99,19 @@ export interface CombatState {
   noReplay: InstanceId[];
   /** How many creatures the attacker has played this combat (Charlemagne). */
   attackerCreaturesPlayed: number;
+  /**
+   * Instant supports that have resolved this combat. They're out of play until cleanup, then go
+   * where their player's other combat cards go, so they can't be drawn and played again this
+   * combat (rules reference 6h).
+   */
+  setAside: InstanceId[];
 }
 
 /** Effects that last until the end of the current turn, for the turn player. */
 export type TurnEffect = { kind: 'shopDiscount'; amount: number } | { kind: 'freeTrade' };
 
 export interface TurnState {
-  /** Currency cards played this turn and the value each one added (Black market). */
+  /** Currency cards played this turn and the value each one added. */
   currencyPlayed: { iid: InstanceId; value: number }[];
   effects: TurnEffect[];
 }

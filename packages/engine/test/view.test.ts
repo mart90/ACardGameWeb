@@ -54,23 +54,13 @@ describe('eventsFor', () => {
 describe('derived currency values', () => {
   it('shows what variable currency in your hand is worth if played now', () => {
     let s = withPlayer(newGame(), 1, { shopLevel: 4 });
-    let cobalt: number, bm: number;
+    let cobalt: number;
     [s, cobalt] = give(s, 0, 'cobalt');
-    [s, bm] = give(s, 0, 'black-market');
     expect(viewFor(s, 0).derived.currencyValues[cobalt]).toBe(3); // 4 - 2 + 1
-    expect(viewFor(s, 0).derived.currencyValues[bm]).toBe(0); // nothing played yet
     const gold = give(s, 0, 'gold');
     s = act(gold[0], { type: 'playCard', player: 0, iid: gold[1] });
-    expect(viewFor(s, 0).derived.currencyValues[bm]).toBe(2);
     expect(viewFor(s, 0).derived.currencyValues[gold[1]]).toBe(2); // played: what it added
     // The opponent never learns about the viewer's hand.
     expect(viewFor(s, 1).derived.currencyValues[cobalt]).toBeUndefined();
-  });
-
-  it("Black market is worth nothing off-turn (the opponent's plays don't count)", () => {
-    let s = newGame();
-    s = act(s, { type: 'playCard', player: 0, iid: s.players[0].hand[0]! });
-    const [s1, bm] = give(s, 1, 'black-market');
-    expect(viewFor(s1, 1).derived.currencyValues[bm]).toBe(0);
   });
 });

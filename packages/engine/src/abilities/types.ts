@@ -43,11 +43,11 @@ export interface Ability {
   preventsDamageFrom?(s: GameState, self: InstanceId, attacker: InstanceId): boolean;
   /** Cost change for `card` in the owner's shop (Henry George). */
   shopCostMod?: number;
-  /** Extra damage whenever the owner deals damage to the opponent (Attila the Hun). */
+  /** Extra damage whenever any source deals damage to the owner's opponent (Attila the Hun). */
   damageBonus?: number;
-  /** Extra cards whenever a card effect makes the owner draw two or more (Socrates). */
+  /** Extra cards whenever a card effect makes the owner draw two or more (Shakespeare). */
   effectDrawBonus?: number;
-  /** Extra cards drawn at the end of the owner's turn (Moses). */
+  /** Extra cards drawn at the end of the owner's turn (Machiavelli). */
   endTurnDrawBonus?: number;
   /** Leader that lets its owner spend currency for counters and win at a threshold (The Ancient). */
   worship?: { cost: number; countersToWin: number };
@@ -56,6 +56,8 @@ export interface Ability {
   onTurnStart?(ctx: Ctx, self: InstanceId, player: PlayerId): void;
   onCardPlayed?(ctx: Ctx, self: InstanceId, played: InstanceId, by: PlayerId): void;
   onCardBought?(ctx: Ctx, self: InstanceId, bought: InstanceId, by: PlayerId): void;
+  /** After a player gains life from an effect (Socrates). */
+  onLifeGained?(ctx: Ctx, self: InstanceId, player: PlayerId): void;
   onCombatStart?(ctx: Ctx, self: InstanceId): void;
   /** Just before combat resolves (Julius Caesar, Lifelink). */
   beforeResolution?(ctx: Ctx, self: InstanceId): void;
@@ -64,10 +66,15 @@ export interface Ability {
   /** At the end of combat: after "just after combat resolves", before cleanup (Archer, Charm, …). */
   onCombatEnd?(ctx: Ctx, self: InstanceId): void;
   /**
-   * Runs (not queued) when this card's owner discards it: from their hand, or from play by an
-   * effect ("its owner discards it"). Not when it goes to the discard pile after combat (Dragon).
+   * Runs (not queued) when this card's owner discards it from their hand (Dragon). Not when it
+   * leaves play: "its owner discards it" (Snipe) or the discard pile after combat.
    */
   onDiscard?(ctx: Ctx, self: InstanceId, owner: PlayerId): void;
+  /**
+   * Leaders only. Runs (not queued) when its owner's turn ends, before the end-of-turn steps
+   * (Gandhi). It can't request decisions.
+   */
+  atEndOfTurn?(ctx: Ctx, self: InstanceId, owner: PlayerId): void;
 
   /** Continuations for decisions and queued work, registered as "<cardId>:<name>". */
   handlers?: Record<string, Handler>;
@@ -77,6 +84,7 @@ export type TriggerHook =
   | 'onTurnStart'
   | 'onCardPlayed'
   | 'onCardBought'
+  | 'onLifeGained'
   | 'onCombatStart'
   | 'beforeResolution'
   | 'afterResolution'

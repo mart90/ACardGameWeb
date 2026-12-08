@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../src';
-import {
-  costOf,
-  getCardDef,
-  getLegalActions,
-  laneOutcome,
-  powerOf,
-  defenseOf,
-  viewFor,
-} from '../src';
+import { costOf, getCardDef, getLegalActions, powerOf, defenseOf, viewFor } from '../src';
 import {
   act,
   decide,
@@ -46,26 +38,6 @@ describe('currency', () => {
     expect(playNew(s, 0, 'cobalt').state.players[0].currency).toBe(value);
   });
 
-  it('Black market is worth the highest currency played this turn', () => {
-    let { state: s } = playNew(newGame(), 0, 'silver');
-    s = playNew(s, 0, 'gold').state;
-    s = playNew(s, 0, 'black-market').state;
-    expect(s.players[0].currency).toBe(1 + 2 + 2);
-    expect(playNew(newGame(), 0, 'black-market').state.players[0].currency).toBe(0);
-  });
-
-  it('buying Black market exiles the currency used to pay for it', () => {
-    let s = newGame();
-    let silver: number, gold: number, bm: number;
-    ({ state: s, iid: silver } = playNew(s, 0, 'silver'));
-    ({ state: s, iid: gold } = playNew(s, 0, 'gold'));
-    [s, bm] = give(s, 0, 'black-market', 'shop');
-    s = act(s, { type: 'buyShopCard', player: 0, iid: bm });
-    // Paid 3: the most recent currency first (Gold, 2), then Silver (1).
-    expect(s.exile).toEqual(expect.arrayContaining([gold, silver]));
-    expect(s.players[0].played).toEqual([]);
-  });
-
   it('Diamond adds 3 and costs 1 life', () => {
     const { state: s } = playNew(newGame(), 0, 'diamond');
     expect(s.players[0].currency).toBe(3);
@@ -83,9 +55,16 @@ describe('leaders', () => {
   const fullRound = (s: GameState) =>
     act(act(s, { type: 'endTurn', player: 0 }), { type: 'endTurn', player: 1 });
 
-  it('Marcus Aurelius gives an extra free refresh each turn', () => {
-    const [s] = setLeader(newGame(), 0, 'marcus-aurelius');
-    expect(fullRound(s).players[0].freeRefreshes).toBe(2);
+  it('Socrates draws a card whenever you gain life', () => {
+    let [s] = setLeader(newGame(), 0, 'socrates');
+    s = withDeck(s, 0, 2);
+    s = playNew(s, 0, 'well').state;
+    expect(s.players[0].life).toBe(22);
+    expect(s.players[0].hand).toHaveLength(5);
+    // Not when the opponent gains life.
+    const [s1] = setLeader(newGame(), 1, 'socrates');
+    const before = s1.players[1].hand.length;
+    expect(playNew(s1, 0, 'well').state.players[1].hand).toHaveLength(before);
   });
 
   it('Cleopatra gains 1 life at the start of your turn', () => {
@@ -120,7 +99,7 @@ describe('leaders', () => {
     expect(s.players[0].hand.length).toBe(before + 1);
   });
 
-  it('Attila the Hun adds 1 to damage you deal to your opponent', () => {
+  it('Attila the Hun adds 1 to any damage dealt to your opponent', () => {
     const [s] = setLeader(newGame(), 0, 'attila-the-hun');
     const after = playNew(s, 0, 'sacrifice').state;
     expect(after.players[1].life).toBe(20 - 3);
@@ -157,8 +136,8 @@ describe('leaders', () => {
     expect(s.combat!.cardState[named.champ!]?.unblockable).toBeUndefined();
   });
 
-  it('Gandhi: when you are attacked, gain 2 life and draw a card', () => {
-    let [s] = setLeader(newGame(), 1, 'gandhi');
+  it('Joan of Arc: when you are attacked, gain 2 life and draw a card', () => {
+    let [s] = setLeader(newGame(), 1, 'joan-of-arc');
     s = withDeck(s, 1, 2);
     s = playCombat(s, [{ p: 0, card: 'swordsman' }]).state;
     expect(s.players[1].life).toBe(22);
@@ -173,29 +152,30 @@ describe('leaders', () => {
     expect(s.players[0].discard).toEqual([]);
   });
 
-  it('Moses draws an extra card at the end of your turn', () => {
-    let [s] = setLeader(newGame(), 0, 'moses');
+  it('Machiavelli draws an extra card at the end of your turn', () => {
+    let [s] = setLeader(newGame(), 0, 'machiavelli');
     s = withDeck(s, 0, 6);
     s = { ...s, turnNumber: 3 };
     expect(act(s, { type: 'endTurn', player: 0 }).players[0].hand).toHaveLength(4 + 4);
   });
 
-  it('Socrates draws one more whenever a card effect makes you draw two or more', () => {
-    let [s] = setLeader(newGame(), 0, 'socrates');
+  it('Shakespeare draws one more whenever a card effect makes you draw two or more', () => {
+    let [s] = setLeader(newGame(), 0, 'shakespeare');
     s = withDeck(s, 0, 5);
-    expect(playNew(s, 0, 'university').state.players[0].hand).toHaveLength(4 + 3);
+    const library = playNew(s, 0, 'library').state;
+    expect(decide(library, { options: ['draw'] }).state.players[0].hand).toHaveLength(4 + 3);
     // Not for a single card (Dragon draws one).
     const { state: s1 } = playCombat(s, [{ p: 0, card: 'dragon' }]);
     expect(s1.players[0].hand).toHaveLength(4 + 1);
   });
 
-  it('Genghis Khan gives your cavalry +1/+1', () => {
-    const [s0] = setLeader(newGame(), 0, 'genghis-khan');
+  it('Subutai gives your cavalry +1/+1', () => {
+    const [s0] = setLeader(newGame(), 0, 'subutai');
     const { state: s, named } = playCombat(s0, [{ p: 0, card: 'horseman', as: 'h' }]);
     expect([powerOf(s, named.h!), defenseOf(s, named.h!)]).toEqual([4, 3]);
   });
 
-  it('Napoleon gives your creatures +2 power', () => {
+  it('Napoleon gives your attacking creatures +2 power', () => {
     const [s0] = setLeader(newGame(), 0, 'napoleon');
     const { state: s, named } = playCombat(s0, [
       { p: 0, card: 'swordsman', as: 'mine' },
@@ -203,27 +183,43 @@ describe('leaders', () => {
     ]);
     expect(powerOf(s, named.mine!)).toBe(4);
     expect(powerOf(s, named.theirs!)).toBe(2);
+    // Not when defending.
+    const [s1] = setLeader(newGame(), 1, 'napoleon');
+    const d = playCombat(s1, [
+      { p: 0, card: 'swordsman' },
+      { p: 1, card: 'swordsman', target: 0, as: 'blocker' },
+    ]);
+    expect(powerOf(d.state, d.named.blocker!)).toBe(2);
   });
 
-  it('Albert Einstein may pay 1 life to resolve a cheap action an additional time', () => {
-    const [s0] = setLeader(newGame(), 0, 'albert-einstein');
-    let { state: s } = playNew(s0, 0, 'well');
-    expect(s.pending.decision?.prompt).toBe('albert-einstein.again');
+  it('Einstein may pay 1 life to resolve an action an additional time', () => {
+    const [s0] = setLeader(newGame(), 0, 'einstein');
+    const { state: s } = playNew(s0, 0, 'well');
+    expect(s.pending.decision?.prompt).toBe('einstein.again');
     expect(decide(s, { options: ['yes'] }).state.players[0].life).toBe(20 + 2 - 1 + 2);
     expect(decide(s, { options: ['no'] }).state.players[0].life).toBe(22);
-    // Not for actions costing more than 4.
-    s = playNew(s0, 0, 'university').state;
-    expect(s.pending.decision).toBeNull();
+    // Whatever the action costs.
+    const uni = playNew(withDeck(s0, 0, 4), 0, 'university').state;
+    expect(uni.pending.decision?.prompt).toBe('einstein.again');
+    const again = decide(uni, { options: ['yes'] }).state;
+    expect(again.players[0].life).toBe(20 + 2 - 1 + 2);
+    expect(again.players[0].hand).toHaveLength(4 + 2);
   });
 
-  it('Albert Einstein re-runs an action including its choices', () => {
-    let [s] = setLeader(newGame(), 0, 'albert-einstein');
+  it('Einstein re-runs an action including its choices', () => {
+    let [s] = setLeader(newGame(), 0, 'einstein');
     s = playNew(s, 0, 'reason').state;
     s = decide(s, { options: ['silver'] }).state;
     s = decide(s, { options: ['yes'] }).state;
     expect(s.pending.decision?.prompt).toBe('reason.apply');
     s = decide(s, { options: ['silver'] }).state;
     expect(defsOf(s, s.players[0].discard)).toEqual(['silver', 'silver']);
+  });
+
+  it('Einstein can lose you the game', () => {
+    const [s0] = setLeader(withPlayer(newGame(), 0, { life: 1, hand: [] }), 0, 'einstein');
+    const s = decide(playNew(s0, 0, 'trade').state, { options: ['yes'] }).state; // Trade: no effect
+    expect(s.status).toMatchObject({ winner: 1 });
   });
 
   it('Victoria puts every card you buy into your hand', () => {
@@ -234,26 +230,31 @@ describe('leaders', () => {
     expect(s.players[0].hand).toContain(iid);
   });
 
-  it('Joan of Arc gives your defending creatures +5 power (fixes A2)', () => {
-    const [s0] = setLeader(newGame(), 1, 'joan-of-arc');
-    const { state: s, named } = playCombat(s0, [
-      { p: 0, card: 'knight', as: 'k' },
-      { p: 1, card: 'swordsman', target: 0, as: 'b' },
-    ]);
-    expect(powerOf(s, named.b!)).toBe(7);
-    expect(laneOutcome(s, named.k!).blocked).toBe(true); // knight defense 3 <= 7
+  it('Gandhi: at the end of your turn, gain 4 life if you did not attack, else lose 2', () => {
+    const [s] = setLeader(newGame(), 0, 'gandhi');
+    expect(act(s, { type: 'endTurn', player: 0 }).players[0].life).toBe(24);
+    const attacked = withPlayer(s, 0, { attackedThisTurn: true });
+    expect(act(attacked, { type: 'endTurn', player: 0 }).players[0].life).toBe(18);
+    // Only at the end of your own turn.
+    expect(fullRound(s).players[0].life).toBe(24);
   });
 
-  it('Elizabeth draws a card when you play an action', () => {
-    let [s] = setLeader(newGame(), 0, 'elizabeth');
+  it('Gandhi can lose you the game', () => {
+    let [s] = setLeader(newGame(), 0, 'gandhi');
+    s = withPlayer(s, 0, { attackedThisTurn: true, life: 2 });
+    expect(act(s, { type: 'endTurn', player: 0 }).status).toMatchObject({ winner: 1 });
+  });
+
+  it('Beethoven draws a card when you play an action', () => {
+    let [s] = setLeader(newGame(), 0, 'beethoven');
     s = withDeck(s, 0, 2);
     expect(playNew(s, 0, 'well').state.players[0].hand).toHaveLength(5);
   });
 
-  it('Henry George: cards in your shop cost 2 less, computed (fixes A5)', () => {
-    const [s] = setLeader(newGame(), 0, 'henry-george');
+  it('Henry George: cards in your shop cost 1 less, computed (fixes A5)', () => {
+    const [s] = setLeader(withPlayer(newGame(), 0, { currency: 1 }), 0, 'henry-george');
     const iid = s.players[0].shop[0]!;
-    expect(costOf(s, iid)).toBe(0); // 2-cost card
+    expect(costOf(s, iid)).toBe(1); // 2-cost card
     const bought = act(s, { type: 'buyShopCard', player: 0, iid });
     // The card's own cost is untouched once it leaves the shop.
     expect(costOf(bought, iid)).toBe(2);
@@ -293,8 +294,8 @@ describe('actions', () => {
     expect(defsOf(s, s.players[0].discard)).toEqual(['well', 'silver']);
   });
 
-  it("Albert Einstein's extra resolution of Trade discards another card", () => {
-    let [s] = setLeader(newGame(), 0, 'albert-einstein');
+  it("Einstein's extra resolution of Trade discards another card", () => {
+    let [s] = setLeader(newGame(), 0, 'einstein');
     let ids: number[];
     [s, ids] = giveMany(s, 0, ['well', 'raid']);
     s = playNew(s, 0, 'trade').state;
@@ -391,12 +392,23 @@ describe('actions', () => {
     expect(decide(s, { cards: [] }).state.players[0].life).toBe(18);
   });
 
-  it('Reason: gain a Silver or draw two', () => {
+  it('Reason: discard a card to draw two, or gain a Silver', () => {
     let s = withDeck(newGame(), 0, 3);
     s = playNew(s, 0, 'reason').state;
-    expect(decide(s, { options: ['draw'] }).state.players[0].hand).toHaveLength(6);
+    expect(s.pending.decision?.options).toEqual(['draw', 'silver']);
     const silver = decide(s, { options: ['silver'] }).state;
     expect(defsOf(silver, silver.players[0].discard)).toEqual(['silver']);
+    s = decide(s, { options: ['draw'] }).state;
+    expect(s.pending.decision).toMatchObject({ prompt: 'reason.discard', min: 1, max: 1 });
+    const discarded = s.players[0].hand[0]!;
+    s = decide(s, { cards: [discarded] }).state;
+    expect(s.players[0].discard).toEqual([discarded]);
+    expect(s.players[0].hand).toHaveLength(4 - 1 + 2);
+  });
+
+  it('Reason with an empty hand can only gain a Silver', () => {
+    const s = withPlayer(newGame(), 0, { hand: [] });
+    expect(playNew(s, 0, 'reason').state.pending.decision?.options).toEqual(['silver']);
   });
 
   it('Inn discards any number of units from your hand and gains their total base health', () => {
@@ -465,16 +477,17 @@ describe('actions', () => {
     expect(handDefs(s, 0)).toEqual(['well', 'well', 'well']);
   });
 
-  it('University draws two and gains 1 life', () => {
+  it('University draws a card and gains 2 life', () => {
     const { state: s } = playNew(withDeck(newGame(), 0, 2), 0, 'university');
-    expect(s.players[0].life).toBe(21);
-    expect(s.players[0].hand).toHaveLength(6);
+    expect(s.players[0].life).toBe(22);
+    expect(s.players[0].hand).toHaveLength(5);
   });
 
   it('Plunder: discarding units with 6+ base power makes them exile the chosen currency', () => {
     let [s, gold] = give(newGame(), 1, 'gold');
     let units: number[];
     [s, units] = giveMany(s, 0, ['knight', 'swordsman']); // 4 + 2 power
+    s = give(s, 0, 'catapult')[0]; // siege: can't be discarded for Plunder
     s = playNew(s, 0, 'plunder').state;
     expect(s.pending.decision?.revealed).toEqual(s.players[1].hand);
     expect(s.pending.decision?.cards).toContain(gold);

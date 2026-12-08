@@ -45,6 +45,8 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
         ? `${who(e.player)} plays ${nameOfDef(e.defId)}.`
         : `${who(e.player)} plays ${nameOfDef(e.defId)} on ${card(e.target)}.`;
     case 'cardMoved': {
+      // Resolved instant supports leaving with the rest of combat: not worth a line.
+      if (e.from === 'setAside') return null;
       const name = nameOfDef(e.defId);
       if (e.to === 'exile') return `${name} is exiled.`;
       if (e.to === 'hand')

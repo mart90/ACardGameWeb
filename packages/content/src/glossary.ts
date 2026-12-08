@@ -105,7 +105,7 @@ const KEYWORD_GLOSSARY: Record<Keyword, string | null> = {
   overwhelming: 'overwhelming',
   taunt: 'taunt',
   cannotBlock: 'cannotBlock',
-  onlyBlockableByRanged: 'ranged',
+  unblockableByInfantry: null,
   canBlockFlying: 'flying',
   exileWhenBlocked: 'exile',
   ignoresEnemySupports: null,

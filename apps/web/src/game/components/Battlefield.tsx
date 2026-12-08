@@ -143,6 +143,9 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
         !Object.values(combat.attachments).some((a) => a.includes(iid)),
     );
 
+  // Resolved instant supports, out of play until combat ends.
+  const resolvedOf = (p: 0 | 1) => combat.setAside.filter((iid) => view.cards[iid]?.owner === p);
+
   // A creature with its attached supports behind it: each shows its header above the creature,
   // and comes to the front while hovered.
   const creatureStack = (iid: InstanceId) => (
@@ -169,8 +172,20 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
       {header}
       <div className={styles.combatGrid}>
         <div className={styles.supportColumn}>
-          <SupportRow h={h} ids={supportsOf(them)} label="Their supports" cardProps={cardProps} />
-          <SupportRow h={h} ids={supportsOf(me)} label="Your supports" cardProps={cardProps} />
+          <SupportRow
+            h={h}
+            ids={supportsOf(them)}
+            resolved={resolvedOf(them)}
+            label="Their supports"
+            cardProps={cardProps}
+          />
+          <SupportRow
+            h={h}
+            ids={supportsOf(me)}
+            resolved={resolvedOf(me)}
+            label="Your supports"
+            cardProps={cardProps}
+          />
         </div>
         <div className={styles.lanes}>
           {combat.attackers.length === 0 && (
@@ -265,23 +280,31 @@ function TurnCards({
   );
 }
 
+/** A player's supports in play, then their resolved instants (dimmed: no longer in play). */
 function SupportRow({
   ids,
+  resolved,
   label,
   cardProps,
 }: {
   h: Helpers;
   ids: InstanceId[];
+  resolved: InstanceId[];
   label: string;
   cardProps: CardPropsFn;
 }) {
-  if (ids.length === 0) return <div className={styles.supportsEmpty} />;
+  if (ids.length === 0 && resolved.length === 0) return <div className={styles.supportsEmpty} />;
   return (
     <div className={styles.supports}>
       <span className={styles.label}>{label}</span>
       <div className={styles.row}>
         {ids.map((iid) => (
           <GameCard key={iid} {...cardProps(iid)} size="xs" />
+        ))}
+        {resolved.map((iid) => (
+          <span key={iid} title="Resolved: out of play until combat ends">
+            <GameCard {...cardProps(iid)} size="xs" dimmed />
+          </span>
         ))}
       </div>
     </div>

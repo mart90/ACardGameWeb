@@ -15,7 +15,9 @@ export type ZoneName =
   | 'shop'
   | 'battlefield'
   | 'shopPile'
-  | 'shopDiscard';
+  | 'shopDiscard'
+  /** Resolved instant supports, until combat cleanup. */
+  | 'setAside';
 
 /** Where a card went when it left the battlefield. `gone` = a token ceasing to exist. */
 export type BattlefieldExit = 'played' | 'discard' | 'exile' | 'hand' | 'gone';

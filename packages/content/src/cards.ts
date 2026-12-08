@@ -24,17 +24,10 @@ export const CARD_TEXT: Record<string, CardText> = {
     name: 'Cobalt',
     text: "Worth your opponent's shop level minus yours, plus 1.",
   },
-  'black-market': {
-    name: 'Black market',
-    text: "Worth as much as the highest-value currency you've played this turn. When you buy this, exile the currency you paid with.",
-  },
   diamond: { name: 'Diamond', text: 'When you play this, lose 1 life.' },
 
   // Leaders
-  'marcus-aurelius': {
-    name: 'Marcus Aurelius',
-    text: 'You get an extra free shop refresh at the start of each turn.',
-  },
+  socrates: { name: 'Socrates', text: 'Whenever you gain life, draw a card.' },
   cleopatra: { name: 'Cleopatra', text: 'At the start of your turn, gain 1 life.' },
   'julius-caesar': {
     name: 'Julius Caesar',
@@ -43,33 +36,39 @@ export const CARD_TEXT: Record<string, CardText> = {
   alexander: { name: 'Alexander', text: 'Whenever you play a support card, draw a card.' },
   'attila-the-hun': {
     name: 'Attila the Hun',
-    text: 'Whenever you deal damage to your opponent, deal 1 more.',
+    text: 'Whenever any source deals damage to your opponent, it deals one more.',
   },
   'thomas-aquinas': { name: 'Thomas Aquinas', text: 'When you buy a card, gain 2 life.' },
   charlemagne: {
     name: 'Charlemagne',
     text: "When attacking, the second unit you play can't be blocked, unless it has Taunt.",
   },
-  gandhi: { name: 'Gandhi', text: 'Whenever you are attacked, gain 2 life and draw a card.' },
+  'joan-of-arc': {
+    name: 'Joan of Arc',
+    text: 'Whenever you are attacked, gain 2 life and draw a card.',
+  },
   'adam-smith': {
     name: 'Adam Smith',
     text: 'Whenever you buy a currency card, put it into your hand.',
   },
-  moses: { name: 'Moses', text: 'Draw an extra card at the end of your turn.' },
-  socrates: {
-    name: 'Socrates',
+  machiavelli: { name: 'Machiavelli', text: 'Draw an extra card at the end of your turn.' },
+  shakespeare: {
+    name: 'Shakespeare',
     text: 'Whenever a card effect makes you draw two or more cards, draw one more.',
   },
-  'genghis-khan': { name: 'Genghis Khan', text: 'Your cavalry have +1/+1.' },
-  napoleon: { name: 'Napoleon', text: 'Your units have +2 power.' },
-  'albert-einstein': {
-    name: 'Albert Einstein',
-    text: 'Whenever you play an action card with cost 4 or less, you may pay 1 life to resolve it an additional time.',
-  },
+  subutai: { name: 'Subutai', text: 'Your cavalry have +1/+1.' },
+  napoleon: { name: 'Napoleon', text: 'Your attacking units have +2 power.' },
+  'henry-george': { name: 'Henry George', text: 'Cards in your shop cost 1 less.' },
   victoria: { name: 'Victoria', text: 'Whenever you buy a card, put it into your hand.' },
-  'joan-of-arc': { name: 'Joan of Arc', text: 'Your defending units have +5 power.' },
-  elizabeth: { name: 'Elizabeth', text: 'Whenever you play an action card, draw a card.' },
-  'henry-george': { name: 'Henry George', text: 'Cards in your shop cost 2 less.' },
+  gandhi: {
+    name: 'Gandhi',
+    text: 'At the end of your turn, if you did not attack, gain 4 life. If you did, lose 2 life.',
+  },
+  beethoven: { name: 'Beethoven', text: 'Whenever you play an action card, draw a card.' },
+  einstein: {
+    name: 'Einstein',
+    text: 'Whenever you play an action card, you may pay 1 life to resolve it an additional time.',
+  },
   'the-ancient': {
     name: 'The Ancient',
     text: 'Pay 5 currency: put a worship counter on this. When it has 10, you win the game.',
@@ -78,7 +77,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   // Units
   thief: {
     name: 'Thief',
-    text: 'Just after combat resolves, if this dealt damage to your opponent, they discard a card at random.',
+    text: 'Just after combat resolves, if this dealt damage, draw a card.',
   },
   swordsman: { name: 'Swordsman', text: '' },
   squire: {
@@ -91,6 +90,10 @@ export const CARD_TEXT: Record<string, CardText> = {
   'arrow-runner': {
     name: 'Arrow runner',
     text: 'When you play this, you may give a ranged unit in play +3 power.',
+  },
+  crow: {
+    name: 'Crow',
+    text: "When you play this, you may discard a currency card to give it +x power, where x is the currency's value.",
   },
   archer: {
     name: 'Archer',
@@ -106,7 +109,7 @@ export const CARD_TEXT: Record<string, CardText> = {
     name: 'Scorpion',
     text: 'When you play this, you may choose another unit in play with 2 or less health. Its owner discards it.',
   },
-  'horse-archer': { name: 'Horse archer', text: 'Can only be blocked by ranged units.' },
+  'horse-archer': { name: 'Horse archer', text: "Can't be blocked by infantry." },
   knight: { name: 'Knight', text: '' },
   falcon: {
     name: 'Falcon',
@@ -141,7 +144,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   dragon: {
     name: 'Dragon',
-    text: 'When you play this, draw a card. When you discard this, you lose 3 life.',
+    text: 'When you play this, draw a card. When you discard this from your hand, you lose 3 life.',
   },
 
   // Supports
@@ -168,7 +171,10 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   volley: { name: 'Volley', text: "Your opponent's units have -1 health." },
   snipe: { name: 'Snipe', text: 'Choose a unit in play. Its owner discards it.' },
-  leadership: { name: 'Leadership', text: 'Gain 1 life for each unit you have in play.' },
+  strategy: {
+    name: 'Strategy',
+    text: 'Draw a card for each unique type among units you have in play.',
+  },
   charm: {
     name: 'Charm',
     text: 'Attach to an enemy unit. At the end of combat, if it damaged you, it becomes yours: put it into your discard pile. Then exile this.',
@@ -185,13 +191,13 @@ export const CARD_TEXT: Record<string, CardText> = {
   castle: { name: 'Castle', text: "Attacking non-siege units don't deal damage to you." },
   flanking: {
     name: 'Flanking',
-    text: 'At the end of combat, deal 1 damage to your opponent for each unit you have in play.',
+    text: 'At the end of combat, deal damage equal to the total number of units you have in play.',
   },
   'the-message': {
     name: 'The Message',
     text: 'Attach to a friendly unit. It has +3 power. At the end of combat, if this is still attached, exile that unit and gain The Messiah.',
   },
-  valor: { name: 'Valor', text: 'Your units have +3/+3.' },
+  valor: { name: 'Valor', text: 'Your units have +3/+2.' },
   'siege-engineers': {
     name: 'Siege engineers',
     text: 'Attach to a siege unit. It has +8 power.',
@@ -221,7 +227,10 @@ export const CARD_TEXT: Record<string, CardText> = {
     name: 'Spy',
     text: "Look at your opponent's hand. You may choose a non-currency card from it. They discard it. You lose 1 life.",
   },
-  reason: { name: 'Reason', text: 'Choose one: Draw two cards, or gain a Silver.' },
+  reason: {
+    name: 'Reason',
+    text: 'Choose one: Discard a card to draw two cards, or gain a Silver.',
+  },
   inn: {
     name: 'Inn',
     text: 'Discard any number of units. Gain life equal to their total base health.',
@@ -239,10 +248,10 @@ export const CARD_TEXT: Record<string, CardText> = {
     text: 'Exile a non-currency card from your hand. Gain a card from your shop.',
   },
   replenish: { name: 'Replenish', text: 'Discard your hand. Draw three cards.' },
-  university: { name: 'University', text: 'Draw two cards. Gain 1 life.' },
+  university: { name: 'University', text: 'Draw a card. Gain 2 life.' },
   plunder: {
     name: 'Plunder',
-    text: "Look at your opponent's hand and choose a currency card from it. If you discard units with total base power 6 or more, they exile it. Otherwise, they discard it.",
+    text: "Look at your opponent's hand. Choose a currency card from it. If you discard non-siege units with total base power 6 or more, they exile it. Otherwise, they discard it.",
   },
   library: {
     name: 'Library',

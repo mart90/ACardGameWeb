@@ -7,13 +7,15 @@ export const PROMPTS: Record<string, string> = {
   'squire.boost': 'Squire: you may give another unit in play +1/+1.',
   'scout.done': "Scout: your opponent's hand.",
   'arrow-runner.boost': 'Arrow runner: you may give a ranged unit in play +3 power.',
+  'crow.discard':
+    "Crow: you may discard a currency card to give this +X power, where X is the currency's value.",
   'scorpion.discard':
     'Scorpion: you may choose another unit in play with 2 or less health to discard.',
   'paladin.weaken': 'Paladin: you may give another unit in play -2 health.',
   'great-eagle.discard': 'Great eagle: you may choose a support in play to discard.',
   'storyteller.recover':
     'Storyteller: you may put a legendary unit from your discard pile into your hand.',
-  'albert-einstein.again': 'Albert Einstein: pay 1 life to resolve that action an additional time?',
+  'einstein.again': 'Einstein: pay 1 life to resolve that action an additional time?',
   'rout.return': "Rout: choose a unit in play to return to its owner's hand.",
   'cancel.discard': 'Cancel: choose a support to discard.',
   'copy.copy': 'Imitate: choose a unit in play to copy.',
@@ -28,6 +30,7 @@ export const PROMPTS: Record<string, string> = {
   'spy.discard':
     "Spy: here is your opponent's hand. You may choose a non-currency card for them to discard. Then you lose 1 life.",
   'reason.apply': 'Reason: choose one.',
+  'reason.discard': 'Reason: choose a card to discard. Then you draw two cards.',
   'inn.discard':
     'Inn: you may choose any number of units in your hand to discard. Gain life equal to their total base health.',
   'raid.discard': 'Raid: you may discard a cavalry card to draw two cards.',
@@ -37,7 +40,7 @@ export const PROMPTS: Record<string, string> = {
   'upgrade.gain': 'Upgrade: choose a card from your shop to gain.',
   'plunder.take': "Plunder: here is your opponent's hand. Choose a currency card from it.",
   'plunder.resolve':
-    'Plunder: you may discard units from your hand. With total base power 6 or more, your opponent exiles that card; otherwise, they discard it.',
+    'Plunder: you may discard non-siege units from your hand. With total base power 6 or more, your opponent exiles that card; otherwise, they discard it.',
   'library.choose': 'Library: choose one.',
   'library.take': 'Library: choose two cards from your discard pile to return to your hand.',
   'storm.discard':
@@ -60,7 +63,7 @@ const PROMPT_OPTIONS: Record<string, Record<string, string>> = {
     legendary: 'Legendary units have -2/-2',
     buff: 'Your units have +2/+1',
   },
-  'reason.apply': { draw: 'Draw two cards', silver: 'Gain a Silver' },
+  'reason.apply': { draw: 'Discard a card to draw two cards', silver: 'Gain a Silver' },
   'library.choose': {
     return: 'Return two cards from your discard pile',
     draw: 'Draw two cards',

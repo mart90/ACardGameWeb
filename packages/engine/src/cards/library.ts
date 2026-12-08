@@ -77,7 +77,7 @@ export const CARD_LIBRARY: readonly CardDef[] = [
 
   // Tier 2
   currency('cobalt', 2, 0),
-  leader('marcus-aurelius', 2),
+  leader('socrates', 2),
   leader('cleopatra', 2),
   leader('julius-caesar', 2),
   leader('alexander', 2),
@@ -94,15 +94,15 @@ export const CARD_LIBRARY: readonly CardDef[] = [
   action('well', 2),
 
   // Tier 3
-  currency('black-market', 3, 0),
   leader('attila-the-hun', 3),
   leader('thomas-aquinas', 3),
   leader('charlemagne', 3),
-  leader('gandhi', 3),
+  leader('joan-of-arc', 3),
   creature('horseman', 3, 3, 2, ['cavalry']),
   creature('assassin', 3, 6, 1, ['infantry'], ['cannotBlock', 'exileWhenBlocked']),
-  creature('arrow-runner', 3, 2, 1, ['infantry']),
+  creature('arrow-runner', 3, 1, 1, ['infantry']),
   creature('archer', 3, 1, 1, ['ranged']),
+  creature('crow', 3, 0, 1, ['flying']),
   equipment('inspiration', 3, { target: 'any', power: 3, defense: 2 }),
   support('wall', 3, 'permanent'),
   support('cancel', 3, 'instant'),
@@ -113,14 +113,14 @@ export const CARD_LIBRARY: readonly CardDef[] = [
 
   // Tier 4
   leader('adam-smith', 4),
-  leader('moses', 4),
-  leader('socrates', 4),
-  leader('genghis-khan', 4),
+  leader('machiavelli', 4),
+  leader('shakespeare', 4),
+  leader('subutai', 4),
   creature('pikeman', 4, 2, 3, ['infantry']),
   creature('hero', 4, 1, 1, ['infantry']),
   creature('captain', 4, 1, 3),
   creature('scorpion', 4, 2, 1, ['ranged']),
-  creature('horse-archer', 4, 3, 1, ['ranged', 'cavalry'], ['onlyBlockableByRanged']),
+  creature('horse-archer', 4, 3, 1, ['ranged', 'cavalry'], ['unblockableByInfantry']),
   equipment('vigilance', 4, { target: 'friendly', power: 2, defense: 2 }),
   support('copy', 4, 'instant'),
   support('volley', 4, 'permanent'),
@@ -131,13 +131,13 @@ export const CARD_LIBRARY: readonly CardDef[] = [
 
   // Tier 5
   leader('napoleon', 5),
-  leader('albert-einstein', 5),
+  leader('henry-george', 5),
   creature('knight', 5, 4, 3, ['cavalry']),
   creature('falcon', 5, 2, 2, ['flying'], ['ignoresEnemySupports']),
   creature('crossbowman', 5, 3, 2, ['ranged']),
   creature('catapult', 5, 5, 1, ['siege'], ['overwhelming']),
   support('snipe', 5, 'instant'),
-  support('leadership', 5, 'instant'),
+  support('strategy', 5, 'instant'),
   equipment('charm', 5, { target: 'enemy' }),
   equipment('wings', 5, { target: 'any', power: 3, grantsSubtypes: ['flying'] }),
   support('swarm', 5, 'permanent'),
@@ -147,9 +147,9 @@ export const CARD_LIBRARY: readonly CardDef[] = [
 
   // Tier 6
   leader('victoria', 6),
-  leader('joan-of-arc', 6),
-  leader('elizabeth', 6),
-  leader('henry-george', 6),
+  leader('gandhi', 6),
+  leader('beethoven', 6),
+  leader('einstein', 6),
   creature('paladin', 6, 5, 3, ['cavalry']),
   creature('great-eagle', 6, 3, 3, ['flying']),
   creature('champion', 6, 4, 5, ['infantry'], ['taunt']),

@@ -188,7 +188,7 @@ describe('blocking', () => {
     expect(tryBlock('tree-of-life')).toBe(true);
   });
 
-  it('Horse archer can only be blocked by ranged creatures', () => {
+  it("Horse archer can't be blocked by infantry", () => {
     const s = playCombat(newGame(), [{ p: 0, card: 'horse-archer' }]).state;
     const ha = s.combat!.attackers[0]!;
     const tryBlock = (card: string) => {
@@ -196,7 +196,9 @@ describe('blocking', () => {
       return playTargets(s1, 1, b).includes(ha);
     };
     expect(tryBlock('swordsman')).toBe(false);
-    expect(tryBlock('falcon')).toBe(false);
+    expect(tryBlock('pikeman')).toBe(false);
+    expect(tryBlock('knight')).toBe(true);
+    expect(tryBlock('falcon')).toBe(true);
     expect(tryBlock('archer')).toBe(true);
   });
 

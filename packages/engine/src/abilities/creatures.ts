@@ -1,5 +1,11 @@
 import { removeFromBattlefield } from '../combat';
-import { defenseOf, isDamagePrevented, powerOf, subtypesOf } from '../combat-rules';
+import {
+  defenseOf,
+  isDamagePrevented,
+  isOnBattlefield,
+  powerOf,
+  subtypesOf,
+} from '../combat-rules';
 import {
   addTempStats,
   combatCardState,
@@ -14,28 +20,23 @@ import {
   supportsInPlay,
 } from '../effects';
 import { endGame } from '../ops';
-import { defOf, instance, player } from '../queries';
-import { nextInt } from '../rng';
+import { currencyValueOf, defOf, instance, player } from '../queries';
 import { opponentOf } from '../types';
 import { chooseCards, chooseOptions, self, who } from './helpers';
 import type { Ability } from './types';
 
 /** "Its owner discards it": a creature or support leaves the battlefield to its owner's discard. */
 const discardFromBattlefield: NonNullable<Ability['handlers']>[string] = (ctx, _data, choice) => {
-  for (const t of choice.cards) removeFromBattlefield(ctx, t, 'effect', 'discard');
+  for (const t of choice.cards) {
+    if (isOnBattlefield(ctx.s, t)) removeFromBattlefield(ctx, t, 'effect', 'discard');
+  }
 };
 
 export const CREATURES: Record<string, Ability> = {
-  // Just after combat resolves, if this dealt damage, the opponent discards a card at random.
+  // Just after combat resolves, if this dealt damage, its owner draws a card.
   thief: {
     afterResolution(ctx, me) {
-      if (!ctx.s.combat?.cardState[me]?.dealtDamage) return;
-      const victim = opponentOf(ownerOf(ctx.s, me));
-      const hand = player(ctx.s, victim).hand;
-      if (hand.length === 0) return; // Fixes A7: the legacy version crashed here.
-      const [i, rng] = nextInt(ctx.s.rng, hand.length);
-      ctx.s.rng = rng;
-      discardFromHand(ctx, victim, hand[i]!);
+      if (ctx.s.combat?.cardState[me]?.dealtDamage) drawFromEffect(ctx, ownerOf(ctx.s, me), 1);
     },
   },
 
@@ -86,6 +87,27 @@ export const CREATURES: Record<string, Ability> = {
     handlers: {
       boost(ctx, data, choice) {
         for (const c of choice.cards) addTempStats(ctx, c, 3, 0, self(data));
+      },
+    },
+  },
+
+  // When played, you may discard a currency card from your hand: this gets +X power, where X is
+  // that card's currency value (what it would add if played now: Cobalt varies).
+  crow: {
+    onPlay(ctx, me, p) {
+      const currency = player(ctx.s, p).hand.filter((c) => defOf(ctx.s, c).type === 'currency');
+      if (currency.length === 0) return;
+      chooseCards(ctx, { self: me, player: p, cards: currency, min: 0, max: 1, then: 'discard' });
+    },
+    handlers: {
+      discard(ctx, data, choice) {
+        const me = self(data);
+        const p = who(data);
+        for (const c of choice.cards) {
+          const value = currencyValueOf(ctx.s, c, p);
+          discardFromHand(ctx, p, c);
+          if (value > 0) addTempStats(ctx, me, value, 0, me);
+        }
       },
     },
   },

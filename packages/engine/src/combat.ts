@@ -29,6 +29,7 @@ export function startCombat(ctx: Ctx, attacker: PlayerId): CombatState {
     cardState: {},
     noReplay: [],
     attackerCreaturesPlayed: 0,
+    setAside: [],
   };
   ctx.s.combat = combat;
   player(ctx.s, attacker).attackedThisTurn = true;
@@ -72,7 +73,7 @@ export function placeOnBattlefield(
 /**
  * Imitate enters play as a copy of a unit (`defId`): attacking, or blocking `blocks` for the
  * defender. It becomes that unit until it leaves the battlefield, and the unit's "when you play
- * this" effect runs. It comes from wherever the played support went (played or discard).
+ * this" effect runs. It comes from the resolved instant supports set aside this combat.
  */
 export function enterAsCopy(
   ctx: Ctx,
@@ -85,7 +86,7 @@ export function enterAsCopy(
   const combat = combatOf(ctx);
   const ps = player(ctx.s, p);
   const card = instance(ctx.s, iid);
-  removeFrom(ps.played.includes(iid) ? ps.played : ps.discard, iid);
+  removeFrom(combat.setAside, iid);
   card.printedId ??= card.defId;
   card.defId = defId;
   ps.battlefield.push(iid);
@@ -172,10 +173,6 @@ export function removeFromBattlefield(
     player(ctx.s, newOwner)[dest].push(iid);
   }
   emit(ctx, { type: 'leftBattlefield', player: owner, iid, to: dest, reason });
-  // "Its owner discards it" (Snipe, Scorpion, …), not the discard pile after combat.
-  if (reason === 'effect' && dest === 'discard' && newOwner === owner) {
-    getAbility(card.defId)?.onDiscard?.(ctx, iid, owner);
-  }
 }
 
 /** Removes every creature whose defense is 0 or below, repeating until none are left. */
@@ -231,7 +228,8 @@ export function resolveLanes(ctx: Ctx): void {
 
 /**
  * The attacker's battlefield cards go to "played this turn"; the defender's to their discard.
- * Creatures marked to return (Vigilance) go to their owner's hand instead.
+ * Creatures marked to return (Vigilance) go to their owner's hand instead. Resolved instant
+ * supports follow the same split.
  */
 export function cleanupCombat(ctx: Ctx, damage: number): void {
   const combat = combatOf(ctx);
@@ -242,6 +240,14 @@ export function cleanupCombat(ctx: Ctx, damage: number): void {
       else removeFromBattlefield(ctx, iid, 'combatEnded');
     }
   }
+  for (const iid of combat.setAside) {
+    const card = instance(ctx.s, iid);
+    const p = card.owner!;
+    const to = p === combat.attacker ? 'played' : 'discard';
+    player(ctx.s, p)[to].push(iid);
+    emit(ctx, { type: 'cardMoved', player: p, iid, defId: card.defId, from: 'setAside', to });
+  }
+  combat.setAside = [];
   ctx.s.combat = null;
   emit(ctx, { type: 'combatEnded', attacker: combat.attacker, damage });
 }

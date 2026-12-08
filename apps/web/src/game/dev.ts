@@ -91,6 +91,16 @@ function imitate(): GameState {
   return s;
 }
 
+/** The combat scenario after both players played an instant support (set aside until cleanup). */
+function instants(): GameState {
+  let s = combat();
+  const strategy = give(s, 0, ['strategy'])[0]!;
+  s = act(s, { type: 'playCard', player: 0, iid: strategy });
+  const snipe = s.players[1].hand.find((i) => s.cards[i]!.defId === 'snipe')!;
+  s = act(s, { type: 'playCard', player: 1, iid: snipe });
+  return act(s, { type: 'decide', player: 1, cards: [s.combat!.attackers[1]!] });
+}
+
 /** Player 0 has played Spy and must choose a card from player 1's revealed hand. */
 function decision(): GameState {
   let s = midgame();
@@ -120,6 +130,7 @@ export const SCENARIOS: Record<string, () => GameState> = {
   midgame,
   combat,
   imitate,
+  instants,
   decision,
   handChoice,
   pileChoice,

@@ -204,6 +204,39 @@ any number of units from your hand, gain their total base health in life) replac
   it's still attached; its "if it's on The Messiah, you win instead" clause is gone (the win comes
   first). Removing The Message before resolution (Cancel, Great eagle) stops the win.
 
+**Card changes (2026-12-08):** leader names reordered to be more chronological.
+
+- **Renamed (same effect):** Gandhi → Joan of Arc (3), Genghis Khan → Subutai, Moses →
+  Machiavelli, Socrates → Shakespeare, Elizabeth → Beethoven, Albert Einstein → Einstein,
+  Leadership → Strategy. Card ids were renamed to match.
+- **Replaced:** Marcus Aurelius by Socrates (2: whenever you gain life, draw a card). The old
+  Joan of Arc (defending units +5 power) by Gandhi (6: at the end of your turn, gain 4 life if you
+  did not attack, otherwise lose 2 life).
+- **Removed:** Black market. **Added:** Crow (0/1 flying, cost 3, 2 copies, in Black market's
+  tier): when played, you may discard a currency card for +X power, X being that card's value if
+  played now (so Cobalt's varies).
+- **Changed:** Thief (its owner draws a card instead of the opponent discarding), Attila the Hun
+  (any source of damage to your opponent, on any turn), Arrow runner 1/1, Reason (the draw option
+  costs a discard; with an empty hand only the Silver can be chosen), Horse archer (can't be
+  blocked by infantry), University (draw 1, gain 2 life), Napoleon (attacking units only), Henry
+  George (cost 5, 1 less), Strategy (draw a card per unique unit type you have in play: infantry,
+  cavalry, ranged, flying, siege, legendary), Plunder (non-siege units only),
+  Einstein (cost 6; any action, not only those costing 4 or less; still pay 1 life), Valor
+  (+3/+2).
+- **Text only:** Flanking.
+- **Socrates** draws a card for each separate life gain from an effect (Well, Inn, Lifelink,
+  Tree of life, Wisdom, …), whatever the amount.
+- **Fixed:** Barrage (and Scorpion/Snipe-style discards) choosing an attacker and its blocker
+  crashed, because the blocker leaves with its attacker first. Found by the fuzz test.
+
+- **Dragon** (2026-12-08): "When you discard this from your hand, you lose 3 life." Only
+  discards from hand count now; "its owner discards it" from play (Snipe, Scorpion, Barrage)
+  no longer does.
+- **Instant supports are set aside** (2026-12-08): once resolved they're out of play until combat
+  cleanup, then go to "played this turn" (attacker) or the discard pile (defender). Before, they
+  went there straight away, so a defender drawing mid-combat (Strategy, Thief, Socrates) could
+  reshuffle one into their deck and play it again in the same combat.
+
 ## D. Design notes and opportunities (not committed)
 
 - **Combat readability** is the biggest UX problem to solve. The "blocked if power < total defense

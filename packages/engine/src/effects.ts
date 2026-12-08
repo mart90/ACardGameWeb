@@ -1,6 +1,7 @@
 import { getAbility } from './abilities/registry';
 import type { Ability } from './abilities/types';
 import type { ZoneName } from './events';
+import { fire } from './flow';
 import type { Ctx } from './ops';
 import { changeLife, createInstance, drawCards, emit, removeFrom } from './ops';
 import { defOf, instance, player } from './queries';
@@ -22,7 +23,7 @@ export function leaderAbility(s: GameState, p: PlayerId): Ability | undefined {
   return leader === null ? undefined : getAbility(instance(s, leader).defId);
 }
 
-/** Draw caused by a card effect: Socrates adds to draws of two or more. */
+/** Draw caused by a card effect: Shakespeare adds to draws of two or more. */
 export function drawFromEffect(ctx: Ctx, p: PlayerId, n: number): InstanceId[] {
   if (n <= 0) return [];
   const bonus = n >= 2 ? (leaderAbility(ctx.s, p)?.effectDrawBonus ?? 0) : 0;
@@ -30,8 +31,8 @@ export function drawFromEffect(ctx: Ctx, p: PlayerId, n: number): InstanceId[] {
 }
 
 /**
- * Damage from `from`'s card or creature to player `to`. Damage to your opponent gets the
- * owner's leader bonus (Attila the Hun). Returns the damage actually dealt.
+ * Damage from `from`'s card or creature to player `to`. Any damage to a player gets their
+ * opponent's leader bonus, whatever its source (Attila the Hun). Returns the damage actually dealt.
  */
 export function dealDamage(
   ctx: Ctx,
@@ -42,14 +43,17 @@ export function dealDamage(
   cause: 'damage' | 'combat' = 'damage',
 ): number {
   if (amount <= 0) return 0;
-  const bonus = from !== to ? (leaderAbility(ctx.s, from)?.damageBonus ?? 0) : 0;
+  const bonus = leaderAbility(ctx.s, opponentOf(to))?.damageBonus ?? 0;
   const total = amount + bonus;
   changeLife(ctx, to, -total, cause, source);
   return total;
 }
 
+/** Gaining life fires "whenever you gain life" triggers (Socrates). */
 export function gainLife(ctx: Ctx, p: PlayerId, amount: number, source: InstanceId): void {
-  if (amount > 0) changeLife(ctx, p, amount, 'effect', source);
+  if (amount <= 0) return;
+  changeLife(ctx, p, amount, 'effect', source);
+  fire(ctx, 'onLifeGained', [p]);
 }
 
 export function loseLife(ctx: Ctx, p: PlayerId, amount: number, source: InstanceId): void {
@@ -70,6 +74,8 @@ function zoneArray(s: GameState, ref: ZoneRef): InstanceId[] {
       return s.shopPiles[ref.tier!];
     case 'shopDiscard':
       return s.shopDiscards[ref.tier!];
+    case 'setAside':
+      return s.combat!.setAside;
     default:
       return player(s, ref.player!)[ref.zone];
   }

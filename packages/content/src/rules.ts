@@ -57,7 +57,7 @@ empty, you draw nothing.
 - **Leader**: play outside combat; it replaces your current leader (the old one is removed from
   the game). Leaders have lasting effects.
 - **Unit**: has power and health. Playing one on your turn outside combat starts combat.
-- **Support**: *instant* (resolves and is gone), *permanent* (stays in play until combat ends;
+- **Support**: *instant* (resolves, then is set aside until combat ends), *permanent* (stays in play until combat ends;
   can start combat) or *attached* (attaches to a unit and leaves with it).
 
 ## Combat

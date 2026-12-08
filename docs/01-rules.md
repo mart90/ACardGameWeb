@@ -105,8 +105,9 @@ There are five card types: **Currency, Action, Leader, Unit, Support.**
 
 Supports come in three kinds:
 
-- **Instant** (e.g. Rout, Snipe, Leadership): resolves and leaves. The attacker's copy goes to
-  "played this turn". The defender's copy goes to their discard pile.
+- **Instant** (e.g. Rout, Snipe, Strategy): resolves, then is set aside (out of play) until
+  cleanup. Then the attacker's copy goes to "played this turn" and the defender's to their discard
+  pile. Being set aside, it can't be reshuffled into a deck and played again in the same combat.
 - **Permanent / global** (e.g. Wall, Blacksmith, Valor): stays on the battlefield until combat
   ends.
 - **Attached** (the code calls these _Equipment_, e.g. Rage, Wings): attaches to a target unit

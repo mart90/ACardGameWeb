@@ -144,6 +144,13 @@ function endTurn(ctx: Ctx, p: PlayerId): void {
   const { s } = ctx;
   const ps = player(s, p);
 
+  // Leader effects at the end of the turn (Gandhi).
+  const leader = ps.leader;
+  if (leader !== null) {
+    getAbility(instance(s, leader).defId)?.atEndOfTurn?.(ctx, leader, p);
+    if (isFinished(s)) return;
+  }
+
   // What this turn's plays and buys were, for the board to show during the opponent's turn.
   ps.lastTurn = { played: ps.played.map((iid) => instance(s, iid).defId), bought: ps.bought };
   ps.bought = [];
@@ -163,7 +170,7 @@ function endTurn(ctx: Ctx, p: PlayerId): void {
     if (isFinished(s)) return;
   }
 
-  // 3. Draw. The starting player draws fewer at the end of the very first turn; Moses adds one.
+  // 3. Draw. The starting player draws fewer at the end of the very first turn; Machiavelli adds one.
   const base = s.turnNumber === 1 ? s.rules.firstTurnDraw : s.rules.drawPerTurn;
   drawCards(ctx, p, base + (leaderAbility(s, p)?.endTurnDrawBonus ?? 0));
 

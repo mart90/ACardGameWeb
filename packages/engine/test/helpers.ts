@@ -110,6 +110,7 @@ export function expectCardsConserved(s: GameState): void {
     count(s.shopDiscards[tier]);
   }
   count(s.exile);
+  if (s.combat) count(s.combat.setAside);
 
   const all = Object.keys(s.cards).map(Number);
   const duplicated = [...seen].filter(([, n]) => n !== 1).map(([id]) => id);

@@ -37,27 +37,29 @@ describe('creatures', () => {
     ]);
   });
 
-  it('Thief: if it dealt damage, the opponent discards a random card', () => {
-    const { state: s } = playCombat(newGame(), [{ p: 0, card: 'thief' }]);
+  it('Thief: if it dealt damage, you draw a card', () => {
+    const { state: s } = playCombat(withDeck(newGame(), 0, 2), [{ p: 0, card: 'thief' }]);
     const after = resolveCombat(s).state;
-    expect(after.players[1].hand).toHaveLength(3);
-    expect(after.players[1].discard).toHaveLength(1);
+    expect(after.players[1].life).toBe(19);
+    expect(after.players[0].hand).toHaveLength(5);
   });
 
   it('Thief triggers just after combat resolves, before end-of-combat effects (Charm)', () => {
-    const { state: s, named } = playCombat(newGame(), [
+    const { state: s, named } = playCombat(withDeck(newGame(), 0, 2), [
       { p: 0, card: 'thief', as: 't' },
       { p: 1, card: 'charm', target: 't' },
     ]);
     const after = resolveCombat(s).state;
     expect(after.players[1].discard).toContain(named.t); // stolen at the end of combat
-    expect(after.players[1].hand).toHaveLength(3); // but it made them discard first
+    expect(after.players[0].hand).toHaveLength(5); // but it drew first
   });
 
-  it('Thief does nothing against an empty hand (fixes A7)', () => {
-    const s0 = withPlayer(newGame(), 1, { hand: [] });
-    const { state: s } = playCombat(s0, [{ p: 0, card: 'thief' }]);
-    expect(resolveCombat(s).state.players[1].life).toBe(19);
+  it('Thief draws nothing when blocked', () => {
+    const { state: s } = playCombat(withDeck(newGame(), 0, 2), [
+      { p: 0, card: 'thief', as: 't' },
+      { p: 1, card: 'swordsman', target: 't' },
+    ]);
+    expect(resolveCombat(s).state.players[0].hand).toHaveLength(4);
   });
 
   it('Squire may give another creature +1/+1', () => {
@@ -91,6 +93,28 @@ describe('creatures', () => {
       { p: 0, card: 'arrow-runner', decide: { cards: ['arch'] } },
     ]);
     expect(powerOf(s, named.arch!)).toBe(4);
+  });
+
+  it("Crow may discard a currency card for +X power, X being the currency's value", () => {
+    const [s0, gold] = give(newGame(), 0, 'gold');
+    const { state: s, named } = playCombat(s0, [
+      { p: 0, card: 'crow', as: 'c', decide: { cards: [gold] } },
+    ]);
+    expect(s.players[0].discard).toContain(gold);
+    expect(powerOf(s, named.c!)).toBe(2);
+    expect(resolveCombat(s).state.players[1].life).toBe(18);
+  });
+
+  it('Crow only offers currency cards, and may discard nothing', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['cobalt', 'knight']);
+    s = withPlayer(s, 1, { shopLevel: 4 });
+    const [s1, crow] = give(s, 0, 'crow');
+    s = act(s1, { type: 'playCard', player: 0, iid: crow });
+    expect(s.pending.decision).toMatchObject({ prompt: 'crow.discard', min: 0, max: 1 });
+    expect(s.pending.decision?.cards).toContain(ids[0]);
+    expect(s.pending.decision?.cards).not.toContain(ids[1]);
+    expect(powerOf(decide(s, { cards: [ids[0]!] }).state, crow)).toBe(3); // Cobalt: 4 - 2 + 1
+    expect(powerOf(decide(s, { cards: [] }).state, crow)).toBe(0);
   });
 
   it('Archer: an unblocked Archer hits twice; a blocked one still hits once', () => {
@@ -289,17 +313,18 @@ describe('creatures', () => {
     expect(s.players[0].hand).toHaveLength(5);
   });
 
-  it('Dragon: its owner loses 3 life when they discard it, from hand or from play', () => {
+  it('Dragon: its owner loses 3 life when they discard it from their hand, not from play', () => {
     const [s0, dragon] = give(newGame(), 0, 'dragon');
     let s = playNew(s0, 0, 'inn').state;
     s = decide(s, { cards: [dragon] }).state;
     expect(s.players[0].life).toBe(20 - 3 + 3); // Inn gains its 3 base health back
-    // "Its owner discards it" from play.
-    const { state: s1 } = playCombat(newGame(), [
+    // Not when "its owner discards it" from play.
+    const { state: s1, named } = playCombat(newGame(), [
       { p: 0, card: 'dragon', as: 'd' },
       { p: 1, card: 'snipe', decide: { cards: ['d'] } },
     ]);
-    expect(s1.players[0].life).toBe(17);
+    expect(s1.players[0].discard).toContain(named.d);
+    expect(s1.players[0].life).toBe(20);
     // Not when it goes to the discard pile after combat.
     const { state: s2 } = playCombat(newGame(), [
       { p: 0, card: 'swordsman' },
@@ -546,14 +571,45 @@ describe('supports', () => {
     expect(s.players[0].discard).toContain(named.d);
   });
 
-  it('Leadership gains 1 life for each unit you have in play', () => {
-    const { state: s } = playCombat(newGame(), [
-      { p: 0, card: 'swordsman' },
-      { p: 0, card: 'horseman' },
-      { p: 1, card: 'pikeman', target: 0 }, // theirs don't count
-      { p: 0, card: 'leadership' },
+  it('instant supports are set aside until cleanup, then go with the other combat cards', () => {
+    const { state: s, named } = playCombat(withDeck(newGame(), 0, 3), [
+      { p: 0, card: 'swordsman', as: 'sw' },
+      { p: 1, card: 'strategy', as: 'theirs' },
+      { p: 0, card: 'strategy', as: 'mine' },
     ]);
-    expect(s.players[0].life).toBe(22);
+    expect(s.combat!.setAside).toEqual([named.theirs, named.mine]);
+    for (const ps of s.players) {
+      expect([...ps.played, ...ps.discard, ...ps.battlefield]).not.toContain(named.mine);
+      expect([...ps.played, ...ps.discard, ...ps.battlefield]).not.toContain(named.theirs);
+    }
+    expectCardsConserved(s);
+    const after = resolveCombat(s).state;
+    expect(after.players[0].played).toContain(named.mine);
+    expect(after.players[1].discard).toContain(named.theirs);
+    expectCardsConserved(after);
+  });
+
+  it("a set-aside instant can't be reshuffled into the deck and played again this combat", () => {
+    const s0 = withPlayer(newGame(), 1, { deck: [], discard: [] });
+    const { state: s, named } = playCombat(s0, [
+      { p: 0, card: 'swordsman', as: 'sw' },
+      { p: 1, card: 'swordsman', target: 'sw' },
+      { p: 0, card: 'horseman' },
+      { p: 1, card: 'strategy', as: 'strat' }, // draws 1 from an empty deck and discard pile
+    ]);
+    expect(s.players[1].hand).not.toContain(named.strat);
+    expect(s.combat!.setAside).toContain(named.strat);
+  });
+
+  it('Strategy draws a card for each unique type among your units in play', () => {
+    const { state: s } = playCombat(withDeck(newGame(), 0, 3), [
+      { p: 0, card: 'swordsman' },
+      { p: 0, card: 'pikeman' }, // infantry again
+      { p: 0, card: 'pegasus' }, // legendary and cavalry
+      { p: 1, card: 'archer', target: 0 }, // theirs don't count
+      { p: 0, card: 'strategy' },
+    ]);
+    expect(s.players[0].hand).toHaveLength(4 + 3);
   });
 
   it('Charm steals an attacker that damaged you and exiles itself', () => {
@@ -598,6 +654,17 @@ describe('supports', () => {
     expect(s2.pending.decision).toMatchObject({ cards: [named.a, named.b], max: 2 });
     const s3 = decide(s2, { cards: [named.a!, named.b!] }).state;
     expect(s3.combat!.attackers).toEqual([named.k]);
+  });
+
+  it('Barrage can choose an attacker and its blocker (the blocker leaves with it)', () => {
+    const { state: s, named } = playCombat(newGame(), [
+      { p: 0, card: 'swordsman', as: 'a' },
+      { p: 1, card: 'swordsman', target: 'a', as: 'bl' },
+      { p: 0, card: 'barrage', decide: { cards: ['a', 'bl'] } },
+    ]);
+    expect(s.players[0].battlefield).not.toContain(named.a);
+    expect(s.players[1].battlefield).not.toContain(named.bl);
+    expectCardsConserved(s);
   });
 
   it('Castle prevents damage from attacking non-siege creatures', () => {
@@ -678,12 +745,12 @@ describe('supports', () => {
     expect(after.players[1].discard).not.toContain(named.s);
   });
 
-  it('Valor gives your creatures +3/+3', () => {
+  it('Valor gives your creatures +3/+2', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'valor' },
       { p: 0, card: 'swordsman', as: 'sw' },
     ]);
-    expect([powerOf(s, named.sw!), defenseOf(s, named.sw!)]).toEqual([5, 5]);
+    expect([powerOf(s, named.sw!), defenseOf(s, named.sw!)]).toEqual([5, 4]);
   });
 
   it('Wisdom: draw two and gain 3 life', () => {

@@ -1,5 +1,5 @@
 import { enterAsCopy, removeFromBattlefield } from '../combat';
-import { checkBlock, powerOf, subtypesOf, unaffectedBy } from '../combat-rules';
+import { checkBlock, isOnBattlefield, powerOf, subtypesOf, unaffectedBy } from '../combat-rules';
 import {
   combatCardState,
   creaturesInPlay,
@@ -18,8 +18,11 @@ import { opponentOf } from '../types';
 import { chooseCards, chooseOptions, self, who } from './helpers';
 import type { Ability } from './types';
 
+/** "Their owners discard them". A target may already have gone: a blocker follows its attacker. */
 const discardTargets: NonNullable<Ability['handlers']>[string] = (ctx, _data, choice) => {
-  for (const t of choice.cards) removeFromBattlefield(ctx, t, 'effect', 'discard');
+  for (const t of choice.cards) {
+    if (isOnBattlefield(ctx.s, t)) removeFromBattlefield(ctx, t, 'effect', 'discard');
+  }
 };
 
 /** Units in play that the support `me` can choose (Falcon can't be chosen by enemy supports). */
@@ -175,8 +178,13 @@ export const SUPPORTS: Record<string, Ability> = {
     handlers: { discard: discardTargets },
   },
 
-  leadership: {
-    onPlay: (ctx, me, p) => gainLife(ctx, p, creaturesInPlay(ctx.s, p).length, me),
+  // Draw a card for each unique type (subtype: infantry, cavalry, ranged, flying, siege,
+  // legendary) among your units in play.
+  strategy: {
+    onPlay(ctx, _me, p) {
+      const types = new Set(creaturesInPlay(ctx.s, p).flatMap((c) => subtypesOf(ctx.s, c)));
+      drawFromEffect(ctx, p, types.size);
+    },
   },
 
   // At the end of combat, if the enemy creature it's attached to damaged you, it becomes yours
@@ -242,7 +250,7 @@ export const SUPPORTS: Record<string, Ability> = {
   },
 
   valor: {
-    statMod: (s, me, c) => (ownerOf(s, c) === ownerOf(s, me) ? { power: 3, defense: 3 } : null),
+    statMod: (s, me, c) => (ownerOf(s, c) === ownerOf(s, me) ? { power: 3, defense: 2 } : null),
   },
 
   // Choose two: draw two cards; gain 3 life; Legendary creatures have -2/-2; your creatures
