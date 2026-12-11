@@ -1,0 +1,26 @@
+/*
+ * The currency coin, as on Silver and Gold (Manuscript style): a gold face with a highlight, a dark
+ * rim and a milled edge. Sized in em, so it follows the text it sits in.
+ */
+.coin {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  vertical-align: -0.2em;
+  background:
+    radial-gradient(circle at 38% 32%, rgb(255 250 225 / 0.8), transparent 32%),
+    radial-gradient(
+      circle closest-side,
+      #f4d47a,
+      #e2b545 52%,
+      #b38522 68%,
+      rgb(90 60 10 / 0.75) 70% 76%,
+      transparent 78%
+    ),
+    repeating-conic-gradient(#f0cc62 0 12deg, #9c7116 12deg 24deg);
+  box-shadow:
+    0 0 0 1px #4a3208,
+    0 1px 2px rgb(0 0 0 / 0.45);
+}

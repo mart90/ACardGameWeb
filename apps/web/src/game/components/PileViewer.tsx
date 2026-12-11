@@ -2,6 +2,7 @@ import type { InstanceId } from '@acg/engine';
 import { useEffect, useRef } from 'react';
 import type { Helpers } from '../hooks';
 import { GameCard } from './GameCard';
+import { closeOnBackdrop, DialogInspector } from './Overlays';
 import styles from './Overlays.module.css';
 
 /** A modal list of the cards in a pile (discard, played, exile, a shop discard pile). */
@@ -26,7 +27,13 @@ export function PileViewer({
   }, []);
 
   return (
-    <dialog ref={dialog} className={styles.dialog} onClose={onClose} aria-label={title}>
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      onClose={onClose}
+      onClick={closeOnBackdrop}
+      aria-label={title}
+    >
       <header className={styles.dialogHead}>
         <h2>{title}</h2>
         <button type="button" className={styles.secondary} onClick={() => dialog.current?.close()}>
@@ -53,6 +60,7 @@ export function PileViewer({
           })}
         </div>
       )}
+      <DialogInspector view={h.view} />
     </dialog>
   );
 }

@@ -150,7 +150,8 @@ interactions.
 | **Flying**                   | Can only be blocked by Flying or Ranged units (and Tree of life). **[code]** Ineligible blockers can still be assigned and are silently ignored at resolution |
 | **Overwhelming**             | See resolution above                                                                                                                                          |
 | **Can't block**              | Assassin, Trebuchet. The code enforces this as "can only be played as the attacker"                                                                           |
-| **Taunt** (Champion)         | The defender must block this unit before blocking anything else                                                                                               |
+| **Taunt** (Champion)         | The defender can't assign a blocker to units without taunt until all units with taunt are blocked                                                             |
+| **Devotion**                 | When combat resolves, this unit's owner gains life equal to its power. Gained before any combat damage                                                        |
 | **Unblockable**              | Charlemagne's second unit                                                                                                                                     |
 | **Only blockable by Ranged** | Horse archer                                                                                                                                                  |
 | **Exile**                    | The card is removed from the game                                                                                                                             |
@@ -162,6 +163,13 @@ When several effects trigger at the same time, the one that came into play **las
 
 ## Misc
 
+- **"Choose" means a card in play** (decided 2026-12-09): when a card tells you to choose a card,
+  you can only choose a card in play unless it says otherwise ("from your discard pile"). In play
+  means units and non-instant supports on the battlefield, and active leaders. So card texts no
+  longer say "in play" after "choose".
+- **"Deal damage" means to your opponent** (rules reference 1d): when a player or their units deal
+  damage, their opponent's life is reduced, so card texts no longer say "to your opponent". Attila
+  the Hun keeps it, since there it decides whose damage is increased.
 - Hidden information: hands, decks and shop-pile order. Effects such as Scout, Spy and Plunder
   reveal an opponent's hand.
 - The legacy client had hot-seat, a vs-bot mode (a simple 2-cost aggro bot that never blocks) and

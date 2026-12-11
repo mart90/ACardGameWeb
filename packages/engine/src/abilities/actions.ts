@@ -104,7 +104,7 @@ export const ACTIONS: Record<string, Ability> = {
 
   well: { onPlay: (ctx, me, p) => gainLife(ctx, p, 2, me) },
 
-  recall: {
+  revival: {
     canPlay: (s, _me, p) =>
       nonCurrency(s, player(s, p).discard).length > 0
         ? null
@@ -170,7 +170,7 @@ export const ACTIONS: Record<string, Ability> = {
       chooseOptions(ctx, {
         self: me,
         player: p,
-        options: player(ctx.s, p).hand.length > 0 ? ['draw', 'silver'] : ['silver'],
+        options: ['draw', 'silver'],
         min: 1,
         max: 1,
         then: 'apply',
@@ -183,10 +183,13 @@ export const ACTIONS: Record<string, Ability> = {
           gainCard(ctx, p, 'silver');
           return;
         }
+        drawFromEffect(ctx, p, 2);
+        const hand = [...player(ctx.s, p).hand];
+        if (hand.length === 0) return;
         chooseCards(ctx, {
           self: self(data),
           player: p,
-          cards: [...player(ctx.s, p).hand],
+          cards: hand,
           min: 1,
           max: 1,
           then: 'discard',
@@ -195,7 +198,6 @@ export const ACTIONS: Record<string, Ability> = {
       discard(ctx, data, choice) {
         const p = who(data);
         for (const c of choice.cards) discardFromHand(ctx, p, c);
-        if (choice.cards.length > 0) drawFromEffect(ctx, p, 2);
       },
     },
   },
@@ -464,7 +466,7 @@ export const ACTIONS: Record<string, Ability> = {
   },
 
   // Draw until you have seven cards in hand, discarding any currency cards drawn.
-  'fires-of-industry': {
+  industry: {
     onPlay(ctx, _me, p) {
       const ps = player(ctx.s, p);
       // Each card can be drawn at most once, so discarded currency reshuffled back in can't loop.

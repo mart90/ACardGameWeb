@@ -1,18 +1,22 @@
+/*
+ * The number sits on the surrounding text's baseline (it is the flex item that sets the price's
+ * baseline), and the icon is centred on the number's line, so "Buy Silver · 3" reads as one line.
+ */
 .price {
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
   font-weight: 700;
-  vertical-align: middle;
+  vertical-align: baseline;
+}
+
+.price > span:last-child {
+  align-self: baseline;
 }
 
 .icon {
   width: 1.15em;
   height: 1.15em;
-}
-
-.currency .icon {
-  color: var(--stat-cost);
 }
 
 .life .icon {

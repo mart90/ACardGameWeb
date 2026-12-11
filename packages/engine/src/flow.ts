@@ -1,6 +1,12 @@
 import { getAbility, getCardHandler } from './abilities/registry';
 import type { Choice, Handler, TriggerHook } from './abilities/types';
-import { cleanupCombat, removeDeadCreatures, resolveLanes } from './combat';
+import {
+  afterResolution,
+  cleanupCombat,
+  removeDeadCreatures,
+  resolveCombat,
+  resolveLanes,
+} from './combat';
 import type { Ctx } from './ops';
 import { emit } from './ops';
 import { afterPlay } from './play';
@@ -152,7 +158,8 @@ const CORE_HANDLERS: Record<string, Handler> = {
     requestDecision(ctx, data.request as unknown as DecisionRequest);
   },
   'core:afterPlay': (ctx, data) => afterPlay(ctx, data.player as PlayerId),
-  'core:resolveCombat': (ctx) => resolveLanes(ctx),
-  'core:endOfCombat': (ctx) => fire(ctx, 'onCombatEnd'),
+  'core:resolveCombat': (ctx) => resolveCombat(ctx),
+  'core:resolveLanes': (ctx) => resolveLanes(ctx),
+  'core:afterResolution': (ctx, data) => afterResolution(ctx, data.damage as number),
   'core:cleanupCombat': (ctx, data) => cleanupCombat(ctx, data.damage as number),
 };

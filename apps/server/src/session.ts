@@ -26,7 +26,7 @@ export function createSession(options: SessionOptions): Session {
   const { send } = options;
   let seated: { room: Room; seat: 0 | 1; unsubscribe: () => void } | null = null;
 
-  const join = (room: unknown, token: unknown) => {
+  const join = (room: unknown, token: unknown, name: unknown) => {
     if (seated) return send({ type: 'error', message: 'Already seated' });
     const found = typeof room === 'string' && ROOM_ID.test(room) ? options.getRoom(room) : null;
     const seat = found && typeof token === 'string' ? found.seatFor(token) : null;
@@ -35,10 +35,23 @@ export function createSession(options: SessionOptions): Session {
       options.disconnect();
       return;
     }
-    const unsubscribe = found.subscribe(seat, (update) => send({ type: 'state', ...update }));
-    seated = { room: found, seat, unsubscribe };
+    // Joining may start the game or rename the player; the other seat hears about it through
+    // its listeners, this one gets everything below.
+    const changed = found.join(seat, name);
+    const offState = found.subscribe(seat, (update) => send({ type: 'state', ...update }));
+    const offInfo = found.subscribeInfo((info) => send({ type: 'room', ...info }));
+    seated = {
+      room: found,
+      seat,
+      unsubscribe: () => {
+        offState();
+        offInfo();
+      },
+    };
     send({ type: 'joined', room: found.record.room, seat, names: found.record.names });
     send({ type: 'state', ...found.snapshot(seat), events: [], log: found.log(seat) });
+    send({ type: 'room', ...found.info() });
+    if (changed) options.onChange?.(found);
   };
 
   return {
@@ -50,7 +63,7 @@ export function createSession(options: SessionOptions): Session {
         send({ type: 'error', message: 'Messages must be JSON' });
         return;
       }
-      if (message?.type === 'join') return join(message.room, message.token);
+      if (message?.type === 'join') return join(message.room, message.token, message.name);
       if (!seated) return send({ type: 'error', message: 'Join a seat first' });
 
       const { room, seat } = seated;

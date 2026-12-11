@@ -117,8 +117,9 @@ To make the clock easy to add, the engine guarantees two things from phase 1:
 - **`awaitingPlayer(state)`** always says exactly whose input the game is waiting for. That's the
   turn player in the main phase, the priority holder in combat, or the player who owes a pending
   decision. Whoever it names is the player whose clock runs.
-- **Time running out is just an action.** The server submits `Timeout{player}`, which ends the
-  game like `Concede`. It goes through the same reducer and is recorded in the replay log.
+- **Time running out is just an action.** The server submits `Timeout{player}`. It goes through
+  the same reducer and is recorded in the replay log. It doesn't lose the game: the game acts for
+  the player instead (decided 2026-12-10, see the clock notes under phase 6).
 
 ## 4. UI design
 
@@ -277,7 +278,32 @@ top of it.
 5. ✅ **Agent folder template** (outside this repo): a `CLAUDE.md` (read `notes/*.md` at game start,
    play through the tools, update the notes after the game) and permission settings that deny
    reading this repo and the server's data, so the game tools are its only view of the game.
-6. **Accounts, rating and the clock** for human games.
+6. ✅ **Lobby and clock.** Anonymous players: one creates a lobby (name, timer on or off) and
+   sends the invite link; the other opens it and picks a name. The game starts when both are in.
+7. **Accounts and rating** for human games.
+
+**Notes from step 6 (lobby and clock)**
+
+- Lobby rooms are created with `lobby: true`. Their record has `joined: [bool, bool]`; nobody can
+  act (and legal actions are empty) until both seats have joined. A player's name can be set when
+  joining, until the game starts. The opening log is only rendered once the game starts, so it
+  carries both names. Rooms without a lobby (agent games) start right away, untimed.
+- The clock (`apps/server/src/clock.ts`) is a chess clock: 5 minutes each, and a minute added to
+  a player's bank when their turn ends. However little is left, a bank is topped up to 30 seconds
+  when its player's turn starts, and to 10 seconds whenever they must decide in combat or on the
+  opponent's turn (each time they get priority, or owe a decision). It runs for `awaitingPlayer(state)`: the turn player
+  in the main phase, the priority holder in combat, or whoever owes a pending decision. It starts
+  when both players are in, keeps running while a player is disconnected, and stops when the
+  game ends.
+- Time running out submits `timeout`, which acts for the player: a pending decision gets its
+  first valid answer (the fewest picks allowed, so optional choices are declined), in combat they
+  pass, otherwise their turn ends. The log says "X ran out of time." Thanks to the minimums, a
+  player who has run out still gets 10 seconds for each later combat decision and 30 seconds for
+  their next turn.
+- Clients get a `room` message (names, who has joined, settings, clock) on joining and after every
+  change, and count the running clock down locally from when it arrived.
+- Each bank is saved in the record after every action. After a server restart the clock goes on
+  from there; the time the server was down isn't charged.
 
 **Notes from steps 1–3**
 
@@ -366,11 +392,11 @@ top of it.
 | 2026-11-29 | Online in the first release includes accounts, rating and a game clock                                                                                                                             |
 | 2026-11-29 | The user handles all git operations (commits, branches)                                                                                                                                            |
 | 2026-11-30 | Phase 6 includes an agent seat for an AI-opponent experiment: human-equivalent information only, untimed, unrated, local server                                                                    |
+| 2026-12-10 | Online for now: anonymous lobby and invite link; one setting, a timer (5:00 bank, +30 s at the end of each turn). Out of time: pass in combat, otherwise end the turn. Accounts later              |
+| 2026-12-10 | Clock increment is a minute; minimum 30 s per turn and 10 s per combat decision                                                                                                                    |
 
 ## 7. Still open
 
-1. **Clock format.** Chess-style per-player bank, per-turn time, increment, or a mix? The engine
-   is ready for any of them (see 3.5). Decide in phase 6.
-2. The remaining items in section B of [04](04-issues-and-design-notes.md) (starting life,
+1. The remaining items in section B of [04](04-issues-and-design-notes.md) (starting life,
    instant supports opening combat, and so on). These have sensible defaults from the legacy code,
    so they don't block anything.

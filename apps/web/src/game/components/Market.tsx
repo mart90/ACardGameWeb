@@ -14,8 +14,8 @@ import { usePicker } from '../picking';
 import { useGame } from '../store';
 import { GameCard } from './GameCard';
 import styles from './Market.module.css';
-import { PileViewer } from './PileViewer';
 import { Price } from './Price';
+import { ShopPileViewer } from './ShopPileViewer';
 
 /** How a refresh is paid for: free, or the price in currency or life. */
 function paymentLabel(payment: RefreshPayment) {
@@ -45,7 +45,7 @@ export function Market({ h }: { h: Helpers }) {
   const preferred = useGame((s) => s.preferredTier[me]);
   const setPreferred = useGame((s) => s.setPreferredTier);
   const hover = useGame((s) => s.hover);
-  const [discardTier, setDiscardTier] = useState<Tier | null>(null);
+  const [pileTier, setPileTier] = useState<Tier | null>(null);
   const picker = usePicker(h);
 
   const mine = view.players[me];
@@ -110,9 +110,6 @@ export function Market({ h }: { h: Helpers }) {
               <span>
                 Buy {cardText(id).name} · <Price amount={def.cost!} />
               </span>
-              <small>
-                worth <Price amount={def.value ?? 0} />
-              </small>
             </button>
           );
         })}
@@ -194,8 +191,8 @@ export function Market({ h }: { h: Helpers }) {
               key={t}
               type="button"
               className={`${styles.pile} ${freeTrade ? styles.pileTrade : ''}`}
-              onClick={() => setDiscardTier(t)}
-              title={`${t}-cost pile: ${view.shopPileCounts[t]} face down, ${view.shopDiscards[t].length} discarded`}
+              onClick={() => setPileTier(t)}
+              title={`${t}-cost pile: ${view.shopPileCounts[t]} face down, ${view.shopDiscards[t].length} discarded. Click to see its cards.`}
             >
               <strong>{t}</strong>
               <span>{view.shopPileCounts[t]}</span>
@@ -205,12 +202,11 @@ export function Market({ h }: { h: Helpers }) {
         </div>
       </div>
 
-      {discardTier !== null && (
-        <PileViewer
+      {pileTier !== null && (
+        <ShopPileViewer
           h={h}
-          title={`${discardTier}-cost shop discard pile`}
-          ids={view.shopDiscards[discardTier]}
-          onClose={() => setDiscardTier(null)}
+          tier={pileTier}
+          onClose={() => setPileTier(null)}
           buyable={(iid) => h.can((a) => a.type === 'buyFromShopDiscard' && a.iid === iid)}
           onBuy={(iid) => dispatch({ type: 'buyFromShopDiscard', player: me, iid })}
         />

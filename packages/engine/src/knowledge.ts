@@ -41,6 +41,10 @@ export function trackKnowledge(s: GameState, events: readonly GameEvent[]): void
       case 'cardPlayed':
         forgetOne(known(e.player), e.defId);
         break;
+      // A revealed card is about to go to its owner's hand (Socrates).
+      case 'topCardLooked':
+        if (e.revealed && e.defId) known(e.player).push(e.defId);
+        break;
       case 'cardMoved':
         if (e.player === null) break;
         if (e.from === 'hand') forgetOne(known(e.player), e.defId);

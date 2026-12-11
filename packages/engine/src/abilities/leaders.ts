@@ -10,10 +10,9 @@ import {
   ownerOf,
 } from '../effects';
 import { emit } from '../ops';
-import { defOf, instance, isFinished, player } from '../queries';
+import { defOf, instance, player } from '../queries';
 import type { GameState } from '../state';
 import type { InstanceId } from '../types';
-import { getAbility } from './registry';
 import { chooseCards, chooseOptions, self, who } from './helpers';
 import type { Ability } from './types';
 
@@ -29,9 +28,35 @@ function boughtToHand(ctx: Parameters<NonNullable<Ability['onPlay']>>[0], card: 
 }
 
 export const LEADERS: Record<string, Ability> = {
+  // Whenever you gain life, look at the top card of your deck (shown to you until you click OK);
+  // a currency card is then revealed and put into your hand. With an empty deck nothing happens
+  // (no reshuffle: you only look).
   socrates: {
     onLifeGained(ctx, me, p) {
-      if (p === ownerOf(ctx.s, me)) drawFromEffect(ctx, p, 1);
+      if (p !== ownerOf(ctx.s, me)) return;
+      const top = player(ctx.s, p).deck[0];
+      if (top === undefined) return;
+      chooseOptions(ctx, {
+        self: me,
+        player: p,
+        options: ['ok'],
+        min: 1,
+        max: 1,
+        revealed: [top],
+        then: 'look',
+        data: { card: top },
+      });
+    },
+    handlers: {
+      look(ctx, data) {
+        const p = who(data);
+        const top = data.card as InstanceId;
+        if (player(ctx.s, p).deck[0] !== top) return;
+        const revealed = defOf(ctx.s, top).type === 'currency';
+        const defId = instance(ctx.s, top).defId;
+        emit(ctx, { type: 'topCardLooked', player: p, iid: top, defId, revealed });
+        if (revealed) moveCard(ctx, top, { zone: 'deck', player: p }, { zone: 'hand', player: p });
+      },
     },
   },
 
@@ -152,38 +177,40 @@ export const LEADERS: Record<string, Ability> = {
     },
   },
 
+  // Just before combat resolves: any non-siege unit in play, either side's.
   beethoven: {
+    beforeResolution(ctx, me) {
+      chooseCards(ctx, {
+        self: me,
+        player: ownerOf(ctx.s, me),
+        cards: creaturesInPlay(ctx.s).filter((c) => !subtypesOf(ctx.s, c).includes('siege')),
+        min: 0,
+        max: 1,
+        then: 'devote',
+      });
+    },
+    handlers: {
+      devote(ctx, data, choice) {
+        for (const c of choice.cards) {
+          combatCardState(ctx, c).devotion = true;
+          emit(ctx, {
+            type: 'creatureModified',
+            iid: c,
+            power: 0,
+            defense: 0,
+            devotion: true,
+            source: self(data),
+          });
+        }
+      },
+    },
+  },
+
+  einstein: {
     onCardPlayed(ctx, me, played, by) {
       if (by === ownerOf(ctx.s, me) && defOf(ctx.s, played).type === 'action') {
         drawFromEffect(ctx, by, 1);
       }
-    },
-  },
-
-  // When you play an action, you may pay 1 life to resolve it again (with its own fresh choices:
-  // Trade discards another card).
-  einstein: {
-    onCardPlayed(ctx, me, played, by) {
-      if (by !== ownerOf(ctx.s, me) || defOf(ctx.s, played).type !== 'action') return;
-      chooseOptions(ctx, {
-        self: me,
-        player: by,
-        options: ['yes', 'no'],
-        min: 1,
-        max: 1,
-        then: 'again',
-        data: { action: played },
-      });
-    },
-    handlers: {
-      again(ctx, data, choice) {
-        if (choice.options[0] !== 'yes') return;
-        const p = who(data);
-        const action = data.action as InstanceId;
-        loseLife(ctx, p, 1, self(data));
-        if (isFinished(ctx.s)) return;
-        getAbility(instance(ctx.s, action).defId)?.onPlay?.(ctx, action, p);
-      },
     },
   },
 

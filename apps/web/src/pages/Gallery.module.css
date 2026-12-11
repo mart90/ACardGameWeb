@@ -53,12 +53,12 @@
 }
 
 .styleLabel {
+  font-family: var(--font-display);
   margin-right: var(--space-2);
   color: var(--color-text-faint);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0.03em;
 }
 
 .styleNote {

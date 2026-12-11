@@ -1,11 +1,11 @@
 import { getAbility } from './abilities/registry';
-import { defenseOf, hasKeyword, laneOutcome } from './combat-rules';
-import { combatCardState, dealDamage } from './effects';
+import { defenseOf, hasKeyword, laneOutcome, powerOf } from './combat-rules';
+import { combatCardState, creaturesInPlay, dealDamage, gainLife } from './effects';
 import type { BattlefieldExit, RemovalReason } from './events';
 import { fire, pushFrame } from './flow';
 import type { Ctx } from './ops';
 import { emit, removeFrom } from './ops';
-import { defOf, instance, player } from './queries';
+import { activeSources, defOf, instance, player } from './queries';
 import type { CombatState } from './state';
 import type { InstanceId, PlayerId } from './types';
 import { opponentOf } from './types';
@@ -188,11 +188,28 @@ export function removeDeadCreatures(ctx: Ctx): void {
 }
 
 /**
- * Resolves every lane, then queues, in order: "just after combat resolves" triggers, "at the end
- * of combat" triggers, cleanup.
+ * Combat resolves. Devotion comes first, so its life is gained before any combat damage: each
+ * unit with devotion (oldest first) gains its owner life equal to its power. The lanes are queued
+ * underneath, so "whenever you gain life" triggers (Socrates) run before them.
+ */
+export function resolveCombat(ctx: Ctx): void {
+  pushFrame(ctx, 'core:resolveLanes');
+  const devoted = creaturesInPlay(ctx.s)
+    .filter((u) => hasKeyword(ctx.s, u, 'devotion'))
+    .sort((a, b) => (instance(ctx.s, a).enteredAt ?? 0) - (instance(ctx.s, b).enteredAt ?? 0))
+    .map((u) => ({ u, owner: instance(ctx.s, u).owner!, power: powerOf(ctx.s, u) }));
+  for (const { u, owner, power } of devoted) gainLife(ctx, owner, power, u);
+}
+
+/**
+ * Resolves every lane, then runs "after every lane" effects (Flanking). The "just after combat
+ * resolves" step is queued first, so triggers from the lanes ("whenever you gain life") run
+ * before it.
  */
 export function resolveLanes(ctx: Ctx): void {
   const combat = combatOf(ctx);
+  const after: { damage: number } = { damage: 0 };
+  pushFrame(ctx, 'core:afterResolution', after);
   let total = 0;
 
   for (const attacker of [...combat.attackers]) {
@@ -211,18 +228,27 @@ export function resolveLanes(ctx: Ctx): void {
       total += dealt;
       combatCardState(ctx, attacker).dealtDamage = true;
     }
+    if (!outcome.blocked) combatCardState(ctx, attacker).unblocked = true;
     if (outcome.blocked) {
       for (const b of outcome.blockers) combatCardState(ctx, b).blockedPower = outcome.power;
+    }
+    for (const unit of [attacker, ...outcome.blockers]) {
+      getAbility(instance(ctx.s, unit).defId)?.atResolution?.(ctx, unit);
     }
     if (outcome.blocked && hasKeyword(ctx.s, attacker, 'exileWhenBlocked')) {
       removeFromBattlefield(ctx, attacker, 'keyword', 'exile');
     }
   }
 
-  pushFrame(ctx, 'core:cleanupCombat', { damage: total });
-  // Frames run last-pushed first: end-of-combat triggers are queued only once the "just after"
-  // ones are done, so they see their results.
-  pushFrame(ctx, 'core:endOfCombat');
+  for (const src of activeSources(ctx.s)) {
+    getAbility(instance(ctx.s, src).defId)?.afterLanes?.(ctx, src);
+  }
+  after.damage = total;
+}
+
+/** Queues the "just after combat resolves" triggers (last in, first out), then cleanup. */
+export function afterResolution(ctx: Ctx, damage: number): void {
+  pushFrame(ctx, 'core:cleanupCombat', { damage });
   fire(ctx, 'afterResolution');
 }
 

@@ -59,6 +59,14 @@ improvement). Decisions are recorded here as they're made.
    life, Vigilance's mark); (6) cleanup. Within a step, triggers resolve LIFO. So a Thief that
    Charm steals still makes the opponent discard first.
 
+   **One step (2026-12-09):** steps (4) and (5) are merged. Every such trigger now says "just
+   after combat resolves" and they all resolve together, LIFO. So Charm on a Thief steals it
+   before it draws (the Thief's trigger is skipped once it has left play). Vigilance still only
+   marks its unit, which returns at cleanup, so an Archer with Vigilance still deals its damage.
+   The Message now skips The Messiah, so The Messiah's own win can't be pre-empted. Archer
+   now deals its damage "when combat resolves" (same day): right after its own lane, so after
+   Julius Caesar and Devotion and before every "just after" trigger.
+
 10. **Upgrade cap.** Shop level 7 is the maximum (code).
 11. **Draw on the first turn.** The starting player draws 2. Is that enough compensation? Revisit
     with playtesting.
@@ -87,11 +95,11 @@ improvement). Decisions are recorded here as they're made.
     cleanup don't run.
 21. ✅ **Simultaneous triggers resolve last-in-play first** (rulebook 4.6). That includes Julius
     Caesar when both players have one: whichever leader was played later chooses first.
-22. ✅ **"Its owner discards it"** (Snipe, Scorpion, Barrage, Cancel, Great eagle) sends the card
+22. ✅ **"Its owner discards it"** (Snipe, Springald, Barrage, Demolish, Eagle) sends the card
     to the discard pile, even for the attacker, whose cards would otherwise go to "played this
     turn".
 23. ✅ **Optional targets can't be the card itself** (Squire says "another"; also applied to
-    Scorpion and Paladin).
+    Springald and Paladin).
 24. ✅ **Imitate** (was Copy; changed 2026-12-03): the Imitate card itself enters play as a copy
     of any unit in play, either side's, for either player. It copies the unit's definition (base
     stats, types, keywords, text), not attached supports or temporary changes, and the unit's
@@ -154,10 +162,10 @@ the agent's state text). The code keeps `creature` and `defense` as internal nam
 in these docs still use the old words.
 
 **Card changes (2026-12-03):** "target" became "choose", and texts that choose a unit say "in
-play" (Rout, Squire, Arrow runner, Scorpion, Paladin, Julius Caesar, Barrage, Imitate). Market,
+play" (Rout, Squire, Arrow runner, Springald, Paladin, Julius Caesar, Barrage, Imitate). Market,
 Imitate (was Copy) and Tree of life work differently (see items 24 and 32; Tree of life gains life
 equal to the blocked unit's power when it blocks). Captain 1/3, Falcon 3/2, Storyteller 1/1
-with +2/+2 per legendary unit you have in play. Tree of life 1/10. Scorpion is ranged. Inn (discard
+with +2/+2 per legendary unit you have in play. Tree of life 1/10. Springald is ranged. Inn (discard
 any number of units from your hand, gain their total base health in life) replaced Breakthrough.
 
 **Card changes (2026-12-04):**
@@ -173,7 +181,7 @@ any number of units from your hand, gain their total base health in life) replac
   using the attacker's power in that lane. Before, it gained life as soon as it was played to
   block, even if the attacker then got through.
 - **Dragon's "when you discard this"** counts discarding from hand (by any effect, including
-  the opponent's Spy, Thief or Plunder) and "its owner discards it" from play (Snipe, Scorpion,
+  the opponent's Spy, Thief or Plunder) and "its owner discards it" from play (Snipe, Springald,
   Barrage). Going to the discard pile after combat isn't discarding.
 - **Plunder:** with no currency card in the opponent's hand, nothing else happens. Discarding
   units is optional; their base (printed) power counts.
@@ -202,7 +210,7 @@ any number of units from your hand, gain their total base health in life) replac
   resolves, if The Message is attached to it. Combat damage comes first, so a defender killed by it
   has already lost. The Message only exiles its unit and gains a Messiah at the end of combat, if
   it's still attached; its "if it's on The Messiah, you win instead" clause is gone (the win comes
-  first). Removing The Message before resolution (Cancel, Great eagle) stops the win.
+  first). Removing The Message before resolution (Demolish, Eagle) stops the win.
 
 **Card changes (2026-12-08):** leader names reordered to be more chronological.
 
@@ -224,18 +232,56 @@ any number of units from your hand, gain their total base health in life) replac
   Einstein (cost 6; any action, not only those costing 4 or less; still pay 1 life), Valor
   (+3/+2).
 - **Text only:** Flanking.
-- **Socrates** draws a card for each separate life gain from an effect (Well, Inn, Lifelink,
-  Tree of life, Wisdom, …), whatever the amount.
-- **Fixed:** Barrage (and Scorpion/Snipe-style discards) choosing an attacker and its blocker
+- **Socrates** (changed again, 2026-12-08): "Whenever you gain life, look at the top card of your
+  deck. If it's a currency card, reveal it and put it into your hand." Once per separate life gain.
+  Only its owner sees a non-currency card (the log tells them which); with an empty deck nothing
+  happens, since looking doesn't reshuffle (rules reference 8c).
+- **Fixed:** Barrage (and Springald/Snipe-style discards) choosing an attacker and its blocker
   crashed, because the blocker leaves with its attacker first. Found by the fuzz test.
 
 - **Dragon** (2026-12-08): "When you discard this from your hand, you lose 3 life." Only
-  discards from hand count now; "its owner discards it" from play (Snipe, Scorpion, Barrage)
+  discards from hand count now; "its owner discards it" from play (Snipe, Springald, Barrage)
   no longer does.
+- **Lifelink renamed to Devotion** (2026-12-08); card id `devotion`. Same effect.
+- **Cobalt renamed to Alms** (2026-12-08); card id `alms`. Same effect.
+- **Recall renamed to Revival** (2026-12-08); card id `revival`. Same effect.
+- **Cancel renamed to Demolish** (2026-12-09); card id `demolish`. Same effect. The new name is a physical act, so it can have art, and it suits the supports it often hits (Wall, Castle).
+- **Scorpion renamed to Springald** (2026-12-09); card id `springald`. Same effect. No period picture of the Roman bolt-thrower fits the manuscript art; a springald, its medieval successor, appears in the margins of the Romance of Alexander.
+- **Catapult renamed to Mangonel** (2026-12-09); card id `mangonel`. Same effect. The art for both siege units shows trebuchets, so the names follow the medieval distinction: a mangonel is the lighter engine hauled by a rope crew, a trebuchet the heavy counterweight engine.
+- **Great eagle renamed to Eagle** (2026-12-09); card id `eagle`. Same effect.
+- **Fires of industry renamed to Industry** (2026-12-09); card id `industry`. The text now reads "discarding any currency cards as you draw them"; same effect.
 - **Instant supports are set aside** (2026-12-08): once resolved they're out of play until combat
   cleanup, then go to "played this turn" (attacker) or the discard pile (defender). Before, they
   went there straight away, so a defender drawing mid-combat (Strategy, Thief, Socrates) could
   reshuffle one into their deck and play it again in the same combat.
+- **Devotion keyword** (2026-12-10): "When combat resolves, this unit's owner gains life equal
+  to its power." It's gained first in the resolution step, before any lane deals damage, so it can
+  save a defender (as the Devotion card did before). Units with devotion go oldest first; "whenever
+  you gain life" triggers (Socrates) run before the lanes. Sources: printed (Monk, The Messiah),
+  attached (Devotion, The Message), Monastery, Monk's next unit and Beethoven. A unit fighting a
+  Monk (the Monk's blockers, or the attacker it blocks) never has devotion. The battlefield shows
+  a "Devotion" flag.
+- **New cards** (2026-12-10): Monk (5, unit, no subtypes, 2/4 placeholder stats) and Monastery
+  (6, permanent support). Monk's "the unit you play after this" is the next unit its owner plays
+  while Monk is in play, this combat.
+- **Changed** (2026-12-10): Devotion and The Message (grant devotion; The Message lost +3
+  power), Beethoven (give a non-siege unit devotion, either side's), Einstein (draw a card when
+  you play an action; the old Beethoven), Springald (−2 health; the old Paladin), Paladin (can't
+  be blocked by units with less than 3 base health; checked when the blocker is played), Knight
+  4/4, Barrage (−3 health, or −6 with a siege discard; any cost), Valor +2/+2, Wisdom (+1/+1),
+  Flanking (4 damage per attacking unblocked cavalry or flying unit you have, as one amount,
+  after every lane; a support's damage, so Castle doesn't stop it), The Messiah (devotion).
+- **Tree of life** (2026-12-10): gains life only if it blocks a unit alone (the only blocker,
+  and the lane resolves as blocked), and now as its lane resolves rather than just after combat
+  resolves, so the life comes before later lanes' damage. "When combat resolves" effects of
+  blockers run in their lane, like Archer's. "Whenever you gain life" triggers from the lanes run
+  before the "just after combat resolves" step.
+- **Glossary** (2026-12-10): the subtype entries (Legendary, Infantry, Cavalry, Siege) are gone;
+  Taunt, Overwhelming and Blocked reworded, same rules. Taunt still only forces blocks the
+  blocker can legally make (item 18).
+- **Removed** (2026-12-11): Arrow runner (and its art).
+  **Added:** Eager recruit (3, infantry, 1/2): +1/+1 for each friendly support attached to it,
+  computed live. "Friendly" means the support's owner is the unit's owner.
 
 ## D. Design notes and opportunities (not committed)
 

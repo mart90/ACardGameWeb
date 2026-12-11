@@ -1,61 +1,70 @@
 /*
- * Design tokens. Theme-neutral placeholders until the retheme: every colour, font, radius and
- * timing used by components comes from here, so the retheme is mostly a token swap.
+ * Design tokens. Every colour, font, radius and timing used by components comes from here.
+ *
+ * The look follows the Manuscript cards: the table is a dark, warm desk (walnut and old leather),
+ * panels are leather-bound with a fine gilt double rule like the cards' ruled borders, text is the
+ * colour of vellum, the accent is gold leaf, and the type is the cards' own (IM Fell for titles,
+ * EB Garamond for text, Cinzel for numbers).
  */
 :root {
   /* Table and UI surfaces */
-  --color-table: #101318;
-  --color-table-glow: #1b2230;
-  --color-surface: #191d25;
-  --color-surface-raised: #232834;
-  --color-surface-sunken: #0c0f13;
-  --color-border: #2f3542;
-  --color-border-strong: #4a5263;
-  --color-text: #ece8df;
-  --color-text-muted: #9aa0ab;
-  --color-text-faint: #6b717c;
-  --color-accent: #e2b04a;
-  --color-accent-strong: #f5c862;
-  --color-focus: #7cb7ff;
+  --color-table: #1c150e;
+  --color-table-glow: #3b2a19;
+  --color-surface: #281f15;
+  --color-surface-raised: #35281b;
+  --color-surface-sunken: #1b140d;
+  --color-border: #574229;
+  --color-border-strong: #856742;
+  --color-text: #f0e3c4;
+  --color-text-muted: #bba883;
+  --color-text-faint: #9d8864;
+  --color-accent: #c99a2e;
+  --color-accent-strong: #ecc764;
+  --color-focus: #8fb2e8;
+  /* Dark text on gold and vellum. */
+  --color-ink: #2a1a0c;
 
-  /* Card faces */
+  /* Card faces (classic style) */
   --card-surface-top: #2a2f3b;
   --card-surface-bottom: #1b1f28;
   --card-text-panel: #e9e3d4;
   --card-text-ink: #1f1a12;
   --card-ink-muted: #5d5444;
 
-  /* Frame colour per card type */
+  /* Frame colour per card type: the Manuscript inks, lifted to read on the dark table. */
   --type-currency: #d4a531;
-  --type-action: #4d8fdb;
-  --type-leader: #a072e0;
-  --type-creature: #d0583c;
-  --type-support: #3fa77a;
+  --type-action: #5b86d1;
+  --type-leader: #a25fa6;
+  --type-creature: #cc5a3e;
+  --type-support: #4f9e78;
 
   /* Stats and states */
-  --stat-power: #e0663f;
-  --stat-defense: #5d8fc9;
-  --stat-cost: #e2b04a;
-  --stat-buffed: #7ee08a;
-  --stat-debuffed: #ff7b7b;
-  --color-life: #e05555;
-  --color-playable: #6be0a0;
-  --color-selected: #f5c862;
-  --color-targetable: #7cb7ff;
+  --stat-power: #d0603c;
+  --stat-defense: #5b86d1;
+  --stat-cost: #d9ad45;
+  --stat-buffed: #8fd48f;
+  --stat-debuffed: #f07a6a;
+  --color-life: #c9432f;
+  --color-playable: #8fd39a;
+  --color-selected: #ecc764;
+  --color-targetable: #8fb2e8;
 
   /* Typography */
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
+  --font-body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'IM Fell English SC', Georgia, serif;
+  --font-number: 'Cinzel', Georgia, serif;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-md: 1.05rem;
+  --text-lg: 1.35rem;
+  --text-xl: 1.85rem;
 
   /* Shape and spacing */
   --radius-card: 4.5cqw;
-  --radius-ui: 8px;
-  --radius-pill: 999px;
+  --radius-ui: 4px;
+  --radius-panel: 6px;
+  /* Chips and small badges: squared off, like everything on the page. */
+  --radius-pill: 4px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -70,6 +79,19 @@
   --card-w-sm: 150px;
   --card-w-md: 190px;
   --card-w-lg: 300px;
+
+  /* Materials */
+  /* Fine grain for leather and wood: a faint noise, tiled. */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .2 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Gold leaf, for primary buttons and selected states. */
+  --gilt: linear-gradient(180deg, #f4dc8e 0%, #d9ae43 45%, #b0862a 100%);
+  --gilt-hover: linear-gradient(180deg, #f8e6a8 0%, #e3ba52 45%, #bb9132 100%);
+  --gilt-edge: #7d5a14;
+  /* Panels: dark leather, with a gilt double rule inside the edge. */
+  --panel-bg: var(--texture-grain) 0 0 / 220px 220px, linear-gradient(180deg, #312518, #281d12);
+  --panel-ring:
+    inset 0 0 0 1px #715634, inset 0 0 0 3px #2c2115, inset 0 0 0 4px rgb(214 170 70 / 0.36);
+  --panel-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
 
   /* Depth and motion */
   --shadow-card: 0 2px 4px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);

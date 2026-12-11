@@ -1,7 +1,7 @@
 import { cardText, glossaryFor } from '@acg/content';
 import { getCardDef, type GameView, type PlayerId } from '@acg/engine';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { Card } from '../../components/card/Card';
 import { useGame } from '../store';
 import styles from './Overlays.module.css';
@@ -58,7 +58,6 @@ export function PassDevice({ view, names }: { view: GameView; names: [string, st
 const END_TEXT: Record<string, string> = {
   life: 'Their opponent ran out of life.',
   concede: 'Their opponent conceded.',
-  timeout: 'Their opponent ran out of time.',
   alternateWin: 'A special victory!',
 };
 
@@ -211,7 +210,14 @@ export function LogDrawer({ viewer, onClose }: { viewer: PlayerId; onClose(): vo
 }
 
 /** Large view of the hovered card, with live stats and its glossary entries. */
-export function GameInspector({ view }: { view: GameView }) {
+export function GameInspector({
+  view,
+  inDialog = false,
+}: {
+  view: GameView;
+  /** Shown over a modal dialog (see DialogInspector), rather than on the board. */
+  inDialog?: boolean;
+}) {
   const hovered = useGame((s) => s.hovered);
   if (!hovered) return null;
   const stats = hovered.iid !== undefined ? view.derived.creatures[hovered.iid] : undefined;
@@ -219,7 +225,10 @@ export function GameInspector({ view }: { view: GameView }) {
   const def = getCardDef(hovered.defId);
   const glossary = glossaryFor(def, cardText(hovered.defId).text);
   return (
-    <div className={styles.inspector} aria-hidden="true">
+    <div
+      className={`${styles.inspector} ${inDialog ? '' : styles.boardInspector}`}
+      aria-hidden="true"
+    >
       <Card
         cardId={hovered.defId}
         size="lg"
@@ -240,4 +249,26 @@ export function GameInspector({ view }: { view: GameView }) {
       )}
     </div>
   );
+}
+
+/**
+ * The large card view for a modal dialog, which covers the board's own (that one hides while a
+ * dialog is open).
+ */
+export function DialogInspector({ view }: { view: GameView }) {
+  const hover = useGame((s) => s.hover);
+  // A card hovered when the dialog closed isn't under the pointer any more.
+  useEffect(() => () => hover(null), [hover]);
+  return <GameInspector view={view} inDialog />;
+}
+
+/** Closes a modal dialog when its backdrop (anywhere outside the dialog) is clicked. */
+export function closeOnBackdrop(e: MouseEvent<HTMLDialogElement>) {
+  const dialog = e.currentTarget;
+  // Backdrop clicks land on the dialog itself, as do clicks on its padding: tell them apart.
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  const inside =
+    e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (!inside) dialog.close();
 }

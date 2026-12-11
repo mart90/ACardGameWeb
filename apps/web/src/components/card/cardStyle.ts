@@ -8,13 +8,15 @@ import { useSyncExternalStore } from 'react';
 export type CardStyle = 'classic' | 'manuscript' | 'heraldry' | 'ironbound' | 'cathedral';
 
 export const CARD_STYLES: { id: CardStyle; label: string; description: string }[] = [
-  { id: 'classic', label: 'Classic', description: 'The current design' },
   { id: 'manuscript', label: 'Manuscript', description: 'An illuminated page: vellum, ink, gold' },
+  { id: 'classic', label: 'Classic', description: 'The first design' },
   { id: 'heraldry', label: 'Heraldry', description: 'Tinctures, banners and shields' },
   { id: 'ironbound', label: 'Ironbound', description: 'Oak bound in iron, with brass plates' },
   { id: 'cathedral', label: 'Cathedral', description: 'Stained glass and lead' },
 ];
 
+/** The chosen design; the rest of the UI is styled to match it. */
+const DEFAULT_STYLE: CardStyle = 'manuscript';
 const KEY = 'acg.cardStyle';
 const listeners = new Set<() => void>();
 
@@ -25,13 +27,13 @@ function isStyle(value: unknown): value is CardStyle {
 function read(): CardStyle {
   try {
     const stored = localStorage.getItem(KEY);
-    return isStyle(stored) ? stored : 'classic';
+    return isStyle(stored) ? stored : DEFAULT_STYLE;
   } catch {
-    return 'classic';
+    return DEFAULT_STYLE;
   }
 }
 
-let current: CardStyle = typeof localStorage === 'undefined' ? 'classic' : read();
+let current: CardStyle = typeof localStorage === 'undefined' ? DEFAULT_STYLE : read();
 
 export function setCardStyle(style: CardStyle): void {
   current = style;
@@ -50,6 +52,6 @@ export function useCardStyle(): CardStyle {
       return () => listeners.delete(onChange);
     },
     () => current,
-    () => 'classic',
+    () => DEFAULT_STYLE,
   );
 }

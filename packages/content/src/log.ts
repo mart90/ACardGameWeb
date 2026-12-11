@@ -45,8 +45,9 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
         ? `${who(e.player)} plays ${nameOfDef(e.defId)}.`
         : `${who(e.player)} plays ${nameOfDef(e.defId)} on ${card(e.target)}.`;
     case 'cardMoved': {
-      // Resolved instant supports leaving with the rest of combat: not worth a line.
-      if (e.from === 'setAside') return null;
+      // Resolved instant supports leaving with the rest of combat: not worth a line. A card
+      // from the deck (Socrates) already has its own line.
+      if (e.from === 'setAside' || e.from === 'deck') return null;
       const name = nameOfDef(e.defId);
       if (e.to === 'exile') return `${name} is exiled.`;
       if (e.to === 'hand')
@@ -56,6 +57,12 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
     }
     case 'cardGained':
       return `${who(e.player)} gains ${nameOfDef(e.defId)}.`;
+    case 'topCardLooked':
+      if (e.revealed)
+        return `${who(e.player)} reveals ${nameOfDef(e.defId!)} from the top of their deck and puts it into their hand.`;
+      return e.defId
+        ? `${who(e.player)} looks at the top card of their deck: ${nameOfDef(e.defId)}.`
+        : `${who(e.player)} looks at the top card of their deck.`;
     case 'cardsRevealed':
       return `${who(e.to)} looks at ${e.to === e.owner ? 'their own' : `${who(e.owner)}'s`} cards.`;
     case 'combatStarted':
@@ -66,11 +73,14 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
       return `${card(e.blocker)} blocks ${card(e.attacker)}.`;
     case 'creatureModified': {
       if (e.unblockable) return `${card(e.iid)} can't be blocked.`;
+      if (e.devotion) return `${card(e.iid)} has devotion.`;
       const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
       return `${card(e.iid)} gets ${sign(e.power)}/${sign(e.defense)}.`;
     }
     case 'passed':
       return `${who(e.player)} passes.`;
+    case 'timedOut':
+      return `${who(e.player)} ran out of time.`;
     case 'laneResolved': {
       const o = e.outcome;
       const name = card(o.attacker);
@@ -123,6 +133,5 @@ export function describeEvent(e: GameEvent, ctx: LogContext): string | null {
 const END_REASONS: Record<string, string> = {
   life: '!',
   concede: ' by concession.',
-  timeout: ' on time.',
   alternateWin: ' with a special victory!',
 };

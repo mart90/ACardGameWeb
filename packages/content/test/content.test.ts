@@ -44,6 +44,19 @@ describe('glossary', () => {
     expect(terms('horse-archer')).toContain('Ranged');
   });
 
+  it('uses the longest term: "can\'t be blocked" is not also "blocked"', () => {
+    const terms = (id: string) =>
+      glossaryFor(getCardDef(id), CARD_TEXT[id]!.text).map((g) => g.term);
+    expect(terms('paladin')).toContain("Can't be blocked");
+    expect(terms('paladin')).not.toContain('Blocked');
+    expect(terms('horse-archer')).toContain("Can't be blocked");
+    expect(terms('tree-of-life')).toContain('Blocked');
+    const tokens = tokenizeRules("Can't be blocked by infantry.").filter((t) => t.entry);
+    expect(tokens.map((t) => [t.text, t.entry!.term])).toEqual([
+      ["Can't be blocked", "Can't be blocked"],
+    ]);
+  });
+
   it('tokenizes rules text around keywords without losing text', () => {
     const text = "Can't block. Overwhelming.";
     const tokens = tokenizeRules(text);

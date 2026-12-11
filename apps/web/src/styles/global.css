@@ -11,9 +11,12 @@ body,
   margin: 0;
 }
 
+/* A dark walnut desk: a fine grain, warm light from above, darker towards the edges. */
 body {
   background:
-    radial-gradient(ellipse at 50% -10%, var(--color-table-glow), transparent 60%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 45%, rgb(0 0 0 / 0.45) 100%),
+    radial-gradient(ellipse at 50% -10%, var(--color-table-glow), transparent 65%),
+    var(--texture-grain) 0 0 / 220px 220px,
     var(--color-table);
   background-attachment: fixed;
   color: var(--color-text);
@@ -39,7 +42,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 400;
   margin: 0;
 }
 

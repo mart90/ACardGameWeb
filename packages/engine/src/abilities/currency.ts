@@ -5,7 +5,7 @@ import type { Ability } from './types';
 
 export const CURRENCY: Record<string, Ability> = {
   // Worth the opponent's shop level minus yours, plus one (0 if you are ahead).
-  cobalt: {
+  alms: {
     value(s, _self, p) {
       const mine = player(s, p).shopLevel;
       const theirs = player(s, opponentOf(p)).shopLevel;

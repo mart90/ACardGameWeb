@@ -155,7 +155,9 @@ export function DecisionDialog({ h }: { h: Helpers }) {
         aria-labelledby="decision-title"
       >
         <p className={styles.kicker}>{sourceName}</p>
-        <h2 id="decision-title">{promptText(d.prompt)}</h2>
+        <h2 id="decision-title" className={styles.prompt}>
+          {promptText(d.prompt)}
+        </h2>
 
         {revealedOnly.length > 0 && (
           <div className={styles.revealed}>

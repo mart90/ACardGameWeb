@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { awaitingPlayer, getLegalActions, viewFor } from '../src';
-import { act, give, handDefs, newGame, rejected, run, withPlayer } from './helpers';
+import {
+  act,
+  give,
+  giveMany,
+  handDefs,
+  newGame,
+  playCombat,
+  rejected,
+  run,
+  withPlayer,
+} from './helpers';
 
 describe('playing cards', () => {
   it('playing currency adds its value to the pool and moves it to "played this turn"', () => {
@@ -126,13 +136,38 @@ describe('ending the game', () => {
     expect(rejected(s, { type: 'endTurn', player: 0 })).toMatch(/over/);
   });
 
-  it('a timeout loses the game for the player whose clock ran out', () => {
-    const s = act(newGame(), { type: 'timeout', player: 0 });
-    expect(s.status).toEqual({ kind: 'finished', winner: 1, reason: 'timeout' });
-  });
-
   it('a timeout is rejected for the player who is not on the clock', () => {
     expect(rejected(newGame(), { type: 'timeout', player: 1 })).toMatch(/not your move/);
+  });
+});
+
+describe('running out of time', () => {
+  it('outside combat, a timeout ends the turn', () => {
+    const { state: s, events } = run(newGame(), { type: 'timeout', player: 0 });
+    expect(s.status.kind).toBe('playing');
+    expect(s.turnPlayer).toBe(1);
+    expect(events[0]).toEqual({ type: 'timedOut', player: 0 });
+    expect(events.map((e) => e.type)).toContain('turnEnded');
+  });
+
+  it('in combat, a timeout passes', () => {
+    const { state: s } = playCombat(newGame(), [{ p: 0, card: 'swordsman' }]);
+    expect(s.combat?.priority).toBe(1);
+    const { state: s1, events } = run(s, { type: 'timeout', player: 1 });
+    expect(events.map((e) => e.type)).toEqual(['timedOut', 'passed']);
+    expect(s1.combat?.priority).toBe(0);
+  });
+
+  it('a pending decision gets its first valid answer', () => {
+    let [s, ids] = giveMany(newGame(), 0, ['alms', 'knight']);
+    s = withPlayer(s, 1, { shopLevel: 4 });
+    const [s1, crow] = give(s, 0, 'crow');
+    s = act(s1, { type: 'playCard', player: 0, iid: crow });
+    expect(s.pending.decision).toMatchObject({ prompt: 'crow.discard', min: 0 });
+    const s2 = act(s, { type: 'timeout', player: 0 });
+    expect(s2.pending.decision).toBeNull();
+    expect(s2.players[0].hand).toContain(ids[0]); // discarded nothing
+    expect(s2.turnPlayer).toBe(0); // the turn goes on; the next timeout would end it
   });
 });
 

@@ -6,7 +6,7 @@ import { leaderAbility } from './effects';
 import type { GameEvent } from './events';
 import { drain, fire, resolveDecision } from './flow';
 import { trackKnowledge } from './knowledge';
-import { checkAction } from './legal';
+import { checkAction, decisionChoices } from './legal';
 import type { Ctx } from './ops';
 import {
   changeCurrency,
@@ -75,13 +75,37 @@ export function applyAction(state: GameState, action: Action): ActionResult {
       endGame(ctx, opponentOf(p), 'concede');
       break;
     case 'timeout':
-      endGame(ctx, opponentOf(p), 'timeout');
+      timeOut(ctx, p);
       break;
   }
 
   drain(ctx);
   trackKnowledge(ctx.s, ctx.events);
   return { ok: true, state: ctx.s, events: ctx.events };
+}
+
+/**
+ * The player's clock ran out. Nothing is lost: the game does the least it can for them and moves
+ * on. A pending decision gets its first valid answer (the fewest picks allowed), in combat they
+ * pass, and otherwise their turn ends.
+ */
+function timeOut(ctx: Ctx, p: PlayerId): void {
+  const { s } = ctx;
+  emit(ctx, { type: 'timedOut', player: p });
+  const decision = s.pending.decision;
+  if (decision) {
+    const [choice = []] = decisionChoices(decision, 1);
+    resolveDecision(
+      ctx,
+      decision.kind === 'cards'
+        ? { cards: choice as InstanceId[], options: [] }
+        : { cards: [], options: choice as string[] },
+    );
+  } else if (s.combat) {
+    passPriority(ctx, p);
+  } else {
+    endTurn(ctx, p);
+  }
 }
 
 function buy(

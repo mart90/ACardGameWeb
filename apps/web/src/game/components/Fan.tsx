@@ -129,6 +129,8 @@ export function Fan({
   label,
   lift = true,
   onActiveChange,
+  held = null,
+  front = null,
 }: {
   items: { key: string | number; node: ReactNode }[];
   facing?: 'toward' | 'away';
@@ -137,11 +139,27 @@ export function Fan({
   lift?: boolean;
   /** The card the pointer is on changed (its key, or null): e.g. to show it in the inspector. */
   onActiveChange?: (key: string | number | null) => void;
+  /**
+   * A card being dragged (its key): it stays raised, on top, whatever the pointer does. The pointer
+   * leaving the hand still clears the hovered card, so none stays raised after the drag.
+   */
+  held?: string | number | null;
+  /** A card shown in front of the others without being raised: e.g. one sliding home. */
+  front?: string | number | null;
 }) {
   const [ref, available] = useAvailableCards();
   const [active, setActive] = useState<number | null>(null);
   const n = items.length;
   const mid = (n - 1) / 2;
+  // Picking a card up forgets which card the pointer was on: when it's put back, it goes straight
+  // to its place in the hand, not to the raised spot it was picked up from.
+  const [heldBefore, setHeldBefore] = useState(held);
+  if (held !== heldBefore) {
+    setHeldBefore(held);
+    if (held !== null) setActive(null);
+  }
+  const heldIndex = held === null ? -1 : items.findIndex((item) => item.key === held);
+  const raised = heldIndex >= 0 ? heldIndex : active;
   // Distance between neighbouring cards along the arc: as wide as the space allows (so as much
   // of each name shows as possible), but never more than a natural fan's 0.72 card widths.
   const fallback = n <= 3 ? 0.72 : Math.max(0.3, 0.72 - (n - 3) * 0.065);
@@ -170,7 +188,7 @@ export function Fan({
     onActiveChange?.(i === null ? null : items[i]!.key);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!lift || e.pointerType === 'touch' || !ref.current) return;
+    if (!lift || e.pointerType === 'touch' || !ref.current || heldIndex >= 0) return;
     const card = ref.current.querySelector<HTMLElement>(`.${styles.slot}`)?.offsetWidth ?? 0;
     if (card === 0) return;
     const fan = ref.current.getBoundingClientRect();
@@ -205,7 +223,8 @@ export function Fan({
         <div
           key={item.key}
           className={styles.slot}
-          data-active={lift && i === active ? '' : undefined}
+          data-active={lift && i === raised ? '' : undefined}
+          data-held={i === heldIndex || item.key === front ? '' : undefined}
           style={
             {
               ['--x' as string]: slots[i]!.x,

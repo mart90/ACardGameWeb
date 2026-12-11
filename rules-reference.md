@@ -86,8 +86,7 @@
 1. Start (6a)
 2. Main phase (6d-i)
 3. Resolution (6k)
-4. End of combat
-5. Cleanup (6l-m)
+4. Cleanup (6l-m)
 
 6d. During the main phase, players take turns playing cards or passing. The defender takes the first turn.
 
@@ -107,7 +106,7 @@
 
 6l. During cleanup, cards played during combat by the defender are placed on their discard pile. Cards played by the attacker are placed on the "played this turn" pile (see 2c). 
 
-6m. Any increases or reductions in power or health are temporary and lost during cleanup.
+6m. Any modifications to units by other cards' effects are lost during cleanup.
 
 # 7. Triggers
 
@@ -127,12 +126,16 @@
 
 8e. Active leaders are considered in play.
 
-8f. When players are instructed to choose a card, they may only choose cards in play unless explicitly instructed otherwise.
+8f. When players are instructed to choose a card, including for the purpose of attaching a support card to it or giving it any temporary property, they may only choose cards in play unless explicitly instructed otherwise.
 
 8g. A unit is considered to be "fighting" another unit if one is assigned to block the other.
 
 8h. The defender can't assign a blocker to units without Taunt until all units with Taunt are blocked, unless the blocker can't legally be assigned to the Taunt unit.
 
-8i. When a unit is "unblockable" or it "can't be blocked", it means the defender can't assign blockers to it.
+8i. When a unit "can't be blocked", it means the defender can't assign blockers to it.
 
 8j. When a player is instructed to "lose life", that is not considered damage dealt.
+
+8k. When combat resolves, the owner of a unit with "Devotion" gains life equal to its power.
+
+8m. "Friendly" cards are cards owned by the same player.

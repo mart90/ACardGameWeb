@@ -1,4 +1,5 @@
-import { CoinIcon, HeartIcon } from '../../components/icons/Icons';
+import { Coin } from '../../components/icons/Coin';
+import { HeartIcon } from '../../components/icons/Icons';
 import styles from './Price.module.css';
 
 /** An amount with its icon: a gold coin for currency, a heart for life. */
@@ -9,10 +10,9 @@ export function Price({
   amount: number;
   kind?: 'currency' | 'life';
 }) {
-  const Icon = kind === 'life' ? HeartIcon : CoinIcon;
   return (
     <span className={`${styles.price} ${styles[kind]}`} aria-label={`${amount} ${kind}`}>
-      <Icon className={styles.icon} />
+      {kind === 'life' ? <HeartIcon className={styles.icon} /> : <Coin />}
       <span aria-hidden="true">{amount}</span>
     </span>
   );

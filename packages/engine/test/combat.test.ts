@@ -184,7 +184,7 @@ describe('blocking', () => {
     };
     expect(tryBlock('swordsman')).toBe(false);
     expect(tryBlock('archer')).toBe(true);
-    expect(tryBlock('great-eagle')).toBe(true);
+    expect(tryBlock('eagle')).toBe(true);
     expect(tryBlock('tree-of-life')).toBe(true);
   });
 
@@ -255,11 +255,11 @@ describe('combat resolution', () => {
   const table: [string, string[], Pick<LaneOutcome, 'blocked' | 'damage'>][] = [
     ['horseman', [], { blocked: false, damage: 3 }], // 3/2 unblocked
     ['horseman', ['swordsman'], { blocked: true, damage: 0 }], // def 2 <= block power 2
-    ['knight', ['swordsman'], { blocked: false, damage: 4 }], // 4/3 vs 2/2: neither condition
+    ['knight', ['swordsman'], { blocked: false, damage: 4 }], // 4/4 vs 2/2: neither condition
     ['swordsman', ['pikeman'], { blocked: true, damage: 0 }], // power 2 < block defense 3
-    ['knight', ['swordsman', 'squire'], { blocked: true, damage: 0 }], // def 3 <= power 2+1
-    ['catapult', ['swordsman'], { blocked: true, damage: 3 }], // overwhelming: 5 - 2
-    ['catapult', ['tree-of-life'], { blocked: true, damage: 0 }], // overwhelming fully absorbed
+    ['knight', ['swordsman', 'squire', 'squire'], { blocked: true, damage: 0 }], // 4 <= 2+1+1
+    ['mangonel', ['swordsman'], { blocked: true, damage: 3 }], // overwhelming: 5 - 2
+    ['mangonel', ['tree-of-life'], { blocked: true, damage: 0 }], // overwhelming fully absorbed
     ['trebuchet', ['swordsman', 'squire'], { blocked: true, damage: 3 }], // 7 - (2+2)
   ];
 
@@ -368,7 +368,7 @@ describe('attached supports', () => {
   it('respect friendly/enemy and subtype restrictions', () => {
     const { state: s0, named } = playCombat(newGame(), [
       { p: 0, card: 'swordsman', as: 'sword' },
-      { p: 0, card: 'catapult', as: 'cat' },
+      { p: 0, card: 'mangonel', as: 'cat' },
       { p: 1, card: 'squire', target: 0, as: 'squire' },
     ]);
     const targetsFor = (p: 0 | 1, card: string) => {
@@ -378,7 +378,7 @@ describe('attached supports', () => {
       return playTargets(s1, p, iid).sort();
     };
     expect(targetsFor(0, 'siege-engineers')).toEqual([named.cat]); // siege only
-    expect(targetsFor(0, 'lifelink')).toEqual([named.sword]); // friendly, non-siege
+    expect(targetsFor(0, 'devotion')).toEqual([named.sword]); // friendly, non-siege
     expect(targetsFor(0, 'vigilance')).toEqual([named.sword, named.cat].sort()); // friendly
     expect(targetsFor(0, 'charm')).toEqual([named.squire]); // enemy only
     expect(targetsFor(1, 'charm')).toEqual([named.sword, named.cat].sort());

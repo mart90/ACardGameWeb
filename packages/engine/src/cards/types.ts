@@ -15,10 +15,16 @@ export type Keyword =
   | 'taunt'
   | 'cannotBlock'
   | 'unblockableByInfantry'
+  /** Can't be blocked by units with less than 3 base health (Paladin). */
+  | 'unblockableByWeak'
   | 'canBlockFlying'
   | 'exileWhenBlocked'
   /** The opponent's support cards don't affect it (Falcon). */
-  | 'ignoresEnemySupports';
+  | 'ignoresEnemySupports'
+  /** When combat resolves, its owner gains life equal to its power. Also granted by effects. */
+  | 'devotion'
+  /** Units fighting it can't have devotion (Monk). */
+  | 'deniesDevotion';
 
 /** Data for attached supports (equipment): what they can attach to and the static bonus they give. */
 export interface AttachSpec {
@@ -28,6 +34,7 @@ export interface AttachSpec {
   readonly power?: number;
   readonly defense?: number;
   readonly grantsSubtypes?: readonly Subtype[];
+  readonly grantsKeywords?: readonly Keyword[];
 }
 
 export interface CardDef {
@@ -41,7 +48,7 @@ export interface CardDef {
   readonly keywords: readonly Keyword[];
   readonly power?: number;
   readonly defense?: number;
-  /** Base currency value. Dynamic values (e.g. Cobalt) come from abilities in phase 3. */
+  /** Base currency value. Dynamic values (e.g. Alms) come from abilities in phase 3. */
   readonly value?: number;
   readonly supportKind?: SupportKind;
   /** Required when supportKind is 'attached'. */

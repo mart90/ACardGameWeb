@@ -68,6 +68,8 @@ function cardsIn(e: GameEvent): InstanceId[] {
       return [e.outcome.attacker, ...e.outcome.blockers];
     case 'cardsDiscarded':
       return e.iids;
+    case 'topCardLooked':
+      return e.iid === null ? [] : [e.iid];
     case 'shopRefreshed':
       return [...e.discarded, ...e.dealt];
     case 'gameStarted':
@@ -76,6 +78,7 @@ function cardsIn(e: GameEvent): InstanceId[] {
     case 'deckReshuffled':
     case 'combatStarted':
     case 'passed':
+    case 'timedOut':
     case 'combatEnded':
     case 'currencyChanged':
     case 'shopPileReshuffled':
@@ -103,6 +106,10 @@ function shownDuring(events: GameEvent[], viewer: PlayerId): Set<InstanceId> {
     // A played card is shown to both players, even if it's shuffled away in the same step (an
     // instant support in the discard pile, reshuffled by its own draw).
     if (e.type === 'cardPlayed') shown.add(e.iid);
+    // Socrates: the top card is shown to its owner, and to both players if it's revealed.
+    if (e.type === 'topCardLooked' && e.iid !== null && (e.revealed || e.player === viewer)) {
+      shown.add(e.iid);
+    }
   }
   return shown;
 }

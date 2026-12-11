@@ -1,5 +1,5 @@
 import type { Action, GameView, LaneOutcome, PlayerId } from '@acg/engine';
-import type { ClientMessage, ServerMessage } from '@acg/server/protocol';
+import type { ClientMessage, RoomInfo, ServerMessage } from '@acg/server/protocol';
 import type { Snapshot } from './client';
 
 /** The bits of a WebSocket the client uses, so tests can plug in an in-memory connection. */
@@ -25,6 +25,8 @@ export interface OnlineHandlers {
    */
   onState(message: StateMessage, fresh: boolean, previous: GameView | null): void;
   onRejected(error: string): void;
+  /** The room: names, whether both players are here, settings and the clock. */
+  onRoom?(info: RoomInfo): void;
   onStatus(status: ConnectionStatus, error?: string): void;
 }
 
@@ -58,6 +60,8 @@ export class OnlineClient {
     private readonly handlers: OnlineHandlers,
     private readonly url: string = serverSocketUrl(),
     private readonly openSocket: SocketFactory = defaultSocket,
+    /** The name to play under, if the game is still waiting in its lobby. */
+    private readonly name?: string,
   ) {
     this.connect();
   }
@@ -101,7 +105,13 @@ export class OnlineClient {
     const socket = this.openSocket(this.url);
     this.socket = socket;
     this.fresh = true;
-    socket.onopen = () => this.send({ type: 'join', room: this.room, token: this.token });
+    socket.onopen = () =>
+      this.send({
+        type: 'join',
+        room: this.room,
+        token: this.token,
+        ...(this.name ? { name: this.name } : {}),
+      });
     socket.onmessage = (event) => this.receive(String(event.data));
     socket.onclose = () => {
       if (this.socket !== socket || this.closed) return;
@@ -136,6 +146,15 @@ export class OnlineClient {
       }
       case 'rejected':
         this.handlers.onRejected(message.error);
+        break;
+      case 'room':
+        this.handlers.onRoom?.({
+          names: message.names,
+          joined: message.joined,
+          started: message.started,
+          settings: message.settings,
+          clock: message.clock,
+        });
         break;
       case 'explained':
       case 'previewed':

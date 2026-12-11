@@ -43,11 +43,11 @@ describe("knowledge of the opponent's hand", () => {
     expect(t.players[1].hand).toContain(known);
   });
 
-  it('cards returning to hand from a public zone become known (Recall, Rout)', () => {
-    // Recall: player 1 takes a card from their discard pile.
+  it('cards returning to hand from a public zone become known (Revival, Rout)', () => {
+    // Revival: player 1 takes a card from their discard pile.
     let t = newGame(1, 1);
     const [t1, ids] = giveMany(t, 1, ['dragon'], 'discard');
-    t = playNew(t1, 1, 'recall').state;
+    t = playNew(t1, 1, 'revival').state;
     t = decide(t, { cards: ids }).state;
     expect(t.players[1].knownByOpponent).toContain('dragon');
 

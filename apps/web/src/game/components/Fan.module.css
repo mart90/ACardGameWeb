@@ -58,6 +58,11 @@
   translate: calc(var(--card) * var(--x)) calc(var(--card) * (var(--y) - 0.2));
 }
 
+/* A dragged card (Fan's `held`) stays raised above everything, including the battlefield. */
+.lift .slot[data-held] {
+  z-index: 100;
+}
+
 .lift .slot[data-active],
 .lift .slot:has(:focus-visible) {
   z-index: 10;
@@ -68,8 +73,8 @@
 }
 
 /* The slot does the lifting; cancel the card's own small hover nudge so the bottom stays flush. */
-.lift .slot[data-active] > * > *,
-.lift .slot:has(:focus-visible) > * > * {
+.lift .slot[data-active] [data-card-style],
+.lift .slot:has(:focus-visible) [data-card-style] {
   transform: none;
 }
 

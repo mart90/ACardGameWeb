@@ -11,6 +11,9 @@ import heraldry from './styles/heraldry.module.css';
 import ironbound from './styles/ironbound.module.css';
 import manuscript from './styles/manuscript.module.css';
 
+/** Type lines this long ("Unit — Legendary Cavalry") get a slightly smaller font to fit. */
+const LONG_TYPE_LINE = 23;
+
 /** Each style is a complete stylesheet for the same markup (same class names). */
 const STYLESHEETS: Record<CardStyle, CSSModuleClasses> = {
   classic,
@@ -31,7 +34,7 @@ export interface CardProps {
   power?: number;
   defense?: number;
   cost?: number | null;
-  /** Live currency value (e.g. Cobalt if played right now). */
+  /** Live currency value (e.g. Alms if played right now). */
   value?: number;
   /** Interaction states. */
   playable?: boolean;
@@ -182,7 +185,12 @@ export function Card({
             <span>{shownPower}</span>
           </div>
         )}
-        <div className={styles.typeLine}>{typeLine(def)}</div>
+        <div
+          className={styles.typeLine}
+          data-long={typeLine(def).length >= LONG_TYPE_LINE ? '' : undefined}
+        >
+          {typeLine(def)}
+        </div>
         {isCreature && (
           <div
             className={`${styles.stat} ${styles.defense} ${deltaClass(styles, shownDefense, def.defense)}`}

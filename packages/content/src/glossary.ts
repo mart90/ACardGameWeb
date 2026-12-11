@@ -20,13 +20,13 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'overwhelming',
     term: 'Overwhelming',
-    text: "When blocked, still deals its power minus the blockers' total health.",
+    text: "When blocked, still deals damage equal to its power minus the blockers' total health.",
     matches: ['overwhelming'],
   },
   {
     id: 'taunt',
     term: 'Taunt',
-    text: 'While this attacks unblocked, the defender must block it before blocking anything else.',
+    text: "The defender can't assign a blocker to units without taunt until all units with taunt are blocked.",
     matches: ['taunt'],
   },
   {
@@ -35,13 +35,19 @@ export const GLOSSARY: GlossaryEntry[] = [
     text: 'Can only be played as an attacker.',
     matches: ["can't block"],
   },
-  { id: 'exile', term: 'Exile', text: 'Remove the card from the game.', matches: ['exile'] },
   {
-    id: 'legendary',
-    term: 'Legendary',
-    text: 'A unit subtype. Some cards affect legendary units.',
-    matches: ['legendary'],
+    id: 'devotion',
+    term: 'Devotion',
+    text: "When combat resolves, this unit's owner gains life equal to its power.",
+    matches: ['devotion'],
   },
+  {
+    id: 'cantBeBlocked',
+    term: "Can't be blocked",
+    text: "When this attacks, the defender can't assign blockers to it.",
+    matches: ["can't be blocked"],
+  },
+  { id: 'exile', term: 'Exile', text: 'Remove the card from the game.', matches: ['exile'] },
   {
     id: 'attached',
     term: 'Attach',
@@ -51,7 +57,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'instant',
     term: 'Instant support',
-    text: "Resolves immediately, then is discarded. Can't start combat.",
+    text: "Resolves immediately, then is set aside until the end of combat. Can't start combat.",
     matches: [],
   },
   {
@@ -63,7 +69,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     id: 'blocked',
     term: 'Blocked',
-    text: "An attacker is blocked if its power is less than the blockers' total health, or its health is at most their total power.",
+    text: "An attacker is blocked if its power is less than the blockers' total health, or its health is less than or equal to their total power.",
     matches: ['blocked'],
   },
 ];
@@ -105,10 +111,13 @@ const KEYWORD_GLOSSARY: Record<Keyword, string | null> = {
   overwhelming: 'overwhelming',
   taunt: 'taunt',
   cannotBlock: 'cannotBlock',
-  unblockableByInfantry: null,
+  unblockableByInfantry: 'cantBeBlocked',
   canBlockFlying: 'flying',
   exileWhenBlocked: 'exile',
   ignoresEnemySupports: null,
+  unblockableByWeak: 'cantBeBlocked',
+  devotion: 'devotion',
+  deniesDevotion: 'devotion',
 };
 
 /** Glossary entries relevant to a card: from its data and from words in its rules text. */
@@ -120,14 +129,18 @@ export function glossaryFor(def: CardDef, text: string): GlossaryEntry[] {
     if (id) ids.add(id);
   }
   if (def.supportKind) ids.add(def.supportKind);
-  const lower = text.toLowerCase();
-  for (const g of GLOSSARY) if (g.matches.some((m) => lower.includes(m))) ids.add(g.id);
+  // From the same matching as the bold keywords, so a longer term wins ("can't be blocked" isn't
+  // also "blocked").
+  for (const t of tokenizeRules(text)) if (t.entry) ids.add(t.entry.id);
   return GLOSSARY.filter((g) => ids.has(g.id));
 }
 
 /** Splits rules text into plain and keyword segments, for bolding and tooltips. */
 export function tokenizeRules(text: string): { text: string; entry?: GlossaryEntry }[] {
-  const terms = GLOSSARY.flatMap((g) => g.matches.map((m) => ({ m, g })));
+  // Longest first, so a term inside a longer one ("blocked" in "can't be blocked") loses.
+  const terms = GLOSSARY.flatMap((g) => g.matches.map((m) => ({ m, g }))).sort(
+    (a, b) => b.m.length - a.m.length,
+  );
   if (!text || terms.length === 0) return text ? [{ text }] : [];
   const pattern = new RegExp(
     `\\b(${terms.map((t) => t.m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`,

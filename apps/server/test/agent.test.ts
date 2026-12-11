@@ -120,7 +120,8 @@ describe('agent text', () => {
             ...(view.decision?.options.map((o) => optionLabel(view.decision!.prompt, o)) ?? []),
             'Silver Gold',
           ].join('\n');
-          const text = agentState(r, seat, 0).text;
+          // "Upgrade your shop" is an action, not the Upgrade card.
+          const text = agentState(r, seat, 0).text.replaceAll('Upgrade your shop', '');
           for (const { name } of names) {
             if (text.includes(name)) {
               expect(visible, `seed ${seed}: ${name} in seat ${seat}'s text`).toContain(name);

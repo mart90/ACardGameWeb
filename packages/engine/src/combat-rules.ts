@@ -64,8 +64,39 @@ export function subtypesOf(s: GameState, iid: InstanceId): Subtype[] {
   return [...result];
 }
 
+/** Printed keywords and those granted by attached supports. */
+function ownKeyword(s: GameState, iid: InstanceId, keyword: Keyword): boolean {
+  return (
+    defOf(s, iid).keywords.includes(keyword) ||
+    attachedTo(s, iid).some((a) => defOf(s, a).attach?.grantsKeywords?.includes(keyword))
+  );
+}
+
 export function hasKeyword(s: GameState, iid: InstanceId, keyword: Keyword): boolean {
-  return defOf(s, iid).keywords.includes(keyword);
+  return keyword === 'devotion' ? hasDevotion(s, iid) : ownKeyword(s, iid, keyword);
+}
+
+/** The units on the other side of a creature's lane: an attacker's blockers, or what it blocks. */
+export function fightingUnits(s: GameState, iid: InstanceId): InstanceId[] {
+  const combat = s.combat;
+  if (!combat) return [];
+  if (combat.attackers.includes(iid)) return [...(combat.blockers[iid] ?? [])];
+  const attacker = combat.attackers.find((a) => combat.blockers[a]?.includes(iid));
+  return attacker === undefined ? [] : [attacker];
+}
+
+/**
+ * Devotion: printed, from an attached support (Devotion, The Message), from an effect this combat
+ * (Monk, Beethoven) or from a card in play (Monastery). A unit fighting a Monk never has it.
+ */
+function hasDevotion(s: GameState, iid: InstanceId): boolean {
+  if (fightingUnits(s, iid).some((u) => ownKeyword(s, u, 'deniesDevotion'))) return false;
+  if (ownKeyword(s, iid, 'devotion') || s.combat?.cardState[iid]?.devotion) return true;
+  return activeSources(s).some(
+    (src) =>
+      !unaffectedBy(s, iid, src) &&
+      getAbility(instance(s, src).defId)?.grantsDevotion?.(s, src, iid) === true,
+  );
 }
 
 /**
@@ -100,6 +131,9 @@ function checkBlockIgnoringTaunt(s: GameState, b: Blocker, attacker: InstanceId)
   const attackerTypes = subtypesOf(s, attacker);
   if (hasKeyword(s, attacker, 'unblockableByInfantry') && blockerTypes.includes('infantry')) {
     return "Infantry can't block that creature";
+  }
+  if (hasKeyword(s, attacker, 'unblockableByWeak') && (def.defense ?? 0) < 3) {
+    return "Units with less than 3 health can't block that creature";
   }
   if (
     attackerTypes.includes('flying') &&

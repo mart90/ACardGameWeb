@@ -12,10 +12,11 @@
   flex-direction: column;
   gap: var(--space-4);
   width: min(480px, 100%);
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-panel);
+  border: 0;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-ring), var(--panel-shadow);
 }
 
 .card h1 {
@@ -81,9 +82,9 @@
 }
 
 .primary {
-  border: 1px solid var(--color-accent-strong);
-  background: linear-gradient(var(--color-accent-strong), var(--color-accent));
-  color: #1d1505;
+  border: 1px solid var(--gilt-edge);
+  background: var(--gilt);
+  color: var(--color-ink);
 }
 
 .secondary {
@@ -124,4 +125,38 @@
 .error {
   margin: 0;
   color: var(--stat-debuffed);
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.players li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-ui);
+  background: var(--color-surface-sunken);
+}
+
+.here {
+  color: var(--color-playable);
+}
+
+.waiting {
+  color: var(--color-text-faint);
+}
+
+.setting {
+  margin: 0;
+}
+
+.setting small {
+  display: block;
+  color: var(--color-text-faint);
 }

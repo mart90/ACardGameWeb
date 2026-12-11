@@ -4,16 +4,16 @@ import { abilityIds, CARD_LIBRARY, getAbility, getCardDef, TIERS } from '../src'
 describe('card library', () => {
   const pool = CARD_LIBRARY.filter((c) => c.poolCopies > 0);
 
-  it('matches the legacy pool: 89 distinct cards, 158 copies', () => {
-    expect(pool).toHaveLength(89);
-    expect(pool.reduce((n, c) => n + c.poolCopies, 0)).toBe(158);
+  it('has the pool: 91 distinct cards, 162 copies', () => {
+    expect(pool).toHaveLength(91);
+    expect(pool.reduce((n, c) => n + c.poolCopies, 0)).toBe(162);
   });
 
-  it('has the legacy copies per tier', () => {
+  it('has the copies per tier', () => {
     const copies = Object.fromEntries(
       TIERS.map((t) => [t, pool.filter((c) => c.cost === t).reduce((n, c) => n + c.poolCopies, 0)]),
     );
-    expect(copies).toEqual({ 2: 28, 3: 28, 4: 28, 5: 26, 6: 24, 7: 24 });
+    expect(copies).toEqual({ 2: 28, 3: 28, 4: 28, 5: 28, 6: 26, 7: 24 });
   });
 
   it('has unique ids', () => {
@@ -46,10 +46,12 @@ describe('card library', () => {
       'assassin',
       'horse-archer',
       'knight',
-      'catapult',
+      'mangonel',
       'champion',
       'trebuchet',
+      'paladin', // a keyword: unblockableByWeak
       'rage',
+      'devotion', // grants the devotion keyword
       'inspiration',
       'wings',
       'siege-engineers',

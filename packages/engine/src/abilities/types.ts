@@ -39,6 +39,8 @@ export interface Ability {
   statMod?(s: GameState, self: InstanceId, creature: InstanceId): StatDelta | null;
   /** Extra stats `self` gets in a lane when fighting `opponent` (Pikeman vs cavalry). */
   laneMod?(s: GameState, self: InstanceId, opponent: InstanceId): StatDelta | null;
+  /** Does this card give `creature` devotion (Monastery)? */
+  grantsDevotion?(s: GameState, self: InstanceId, creature: InstanceId): boolean;
   /** Does this card prevent the lane damage of `attacker` (Castle)? */
   preventsDamageFrom?(s: GameState, self: InstanceId, attacker: InstanceId): boolean;
   /** Cost change for `card` in the owner's shop (Henry George). */
@@ -59,12 +61,20 @@ export interface Ability {
   /** After a player gains life from an effect (Socrates). */
   onLifeGained?(ctx: Ctx, self: InstanceId, player: PlayerId): void;
   onCombatStart?(ctx: Ctx, self: InstanceId): void;
-  /** Just before combat resolves (Julius Caesar, Lifelink). */
+  /** Just before combat resolves (Julius Caesar, Beethoven). */
   beforeResolution?(ctx: Ctx, self: InstanceId): void;
-  /** Just after combat resolves, before end-of-combat effects (Thief, The Messiah). */
+  /**
+   * Runs (not queued) when combat resolves, right after the lane this unit attacks or blocks in
+   * (Archer, Tree of life). It can't request decisions.
+   */
+  atResolution?(ctx: Ctx, self: InstanceId): void;
+  /**
+   * Runs (not queued) when combat resolves, after every lane (Flanking). It can't request
+   * decisions.
+   */
+  afterLanes?(ctx: Ctx, self: InstanceId): void;
+  /** Just after combat resolves, before cleanup (Thief, Charm, The Message, …). */
   afterResolution?(ctx: Ctx, self: InstanceId): void;
-  /** At the end of combat: after "just after combat resolves", before cleanup (Archer, Charm, …). */
-  onCombatEnd?(ctx: Ctx, self: InstanceId): void;
   /**
    * Runs (not queued) when this card's owner discards it from their hand (Dragon). Not when it
    * leaves play: "its owner discards it" (Snipe) or the discard pile after combat.
@@ -87,5 +97,4 @@ export type TriggerHook =
   | 'onLifeGained'
   | 'onCombatStart'
   | 'beforeResolution'
-  | 'afterResolution'
-  | 'onCombatEnd';
+  | 'afterResolution';

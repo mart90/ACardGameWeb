@@ -13,7 +13,7 @@ import {
   type PlayerState,
   type Tier,
 } from '@acg/engine';
-import type { CreatedRoom, CreateRoomRequest } from '@acg/server/protocol';
+import type { CreatedRoom, CreateRoomRequest, RoomInfo } from '@acg/server/protocol';
 import { create } from 'zustand';
 import { HotSeatClient } from './client';
 import { OnlineClient, type ConnectionStatus, type SocketFactory } from './online';
@@ -65,6 +65,10 @@ export interface OnlineGame {
   error?: string;
   /** From the server once joined. */
   names: [string, string] | null;
+  /** The room (lobby, settings, clock), from the server once joined. */
+  info: RoomInfo | null;
+  /** When `info` arrived (Date.now()): its clock times are as of then. */
+  infoAt: number;
 }
 
 /** The online game this browser created or joined last, so it can be resumed. */
@@ -115,13 +119,18 @@ interface GameStore {
   startGame(seed?: number): void;
   resumeGame(): boolean;
   hasSavedGame(): boolean;
-  /** Creates an online game on the server; this browser takes the first seat. */
-  createOnline(names: [string, string]): Promise<CreatedRoom>;
+  /**
+   * Creates an online game on the server, waiting in a lobby for the opponent. This browser takes
+   * the first seat (join it with joinOnline).
+   */
+  createOnline(name: string, timer: boolean): Promise<CreatedRoom>;
   /** Joins (or rejoins) an online game with a seat token. */
   joinOnline(
     room: string,
     token: string,
     connection?: { url?: string; socket?: SocketFactory },
+    /** The name to play under, if the game is still waiting in its lobby. */
+    name?: string,
   ): void;
   savedOnline(): SavedOnline | null;
   leaveGame(): void;
@@ -335,8 +344,8 @@ export const useGame = create<GameStore>((set, get) => {
       return true;
     },
 
-    async createOnline(names) {
-      const body: CreateRoomRequest = { names };
+    async createOnline(name, timer) {
+      const body: CreateRoomRequest = { names: [name, 'Player 2'], lobby: true, timer };
       const res = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -355,7 +364,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     savedOnline: () => load<SavedOnline>(ONLINE_KEY),
 
-    joinOnline(room, token, connection) {
+    joinOnline(room, token, connection, name) {
       closeOnline();
       // Remember the seat, keeping the invite link if this is the game this browser created.
       const previous = load<SavedOnline>(ONLINE_KEY);
@@ -380,6 +389,7 @@ export const useGame = create<GameStore>((set, get) => {
             setOnline({ names });
           },
           onStatus: (status, error) => setOnline({ status, ...(error ? { error } : {}) }),
+          onRoom: (info) => setOnline({ info, infoAt: Date.now(), names: info.names }),
           onRejected: (error) => {
             play('error');
             get().toast(error);
@@ -424,10 +434,11 @@ export const useGame = create<GameStore>((set, get) => {
         },
         connection?.url,
         connection?.socket,
+        name,
       );
       set({
         client,
-        online: { room, status: 'connecting', names: null },
+        online: { room, status: 'connecting', names: null, info: null, infoAt: 0 },
         version: get().version + 1,
         // Online there's no device to pass: each player has their own screen.
         revealed: true,

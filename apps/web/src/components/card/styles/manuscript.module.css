@@ -146,11 +146,15 @@
   z-index: 3;
 }
 .cost {
-  width: 11cqw;
-  height: 11cqw;
+  /* Sizes snap to whole pixels: fractional rules round differently on each side, which made the
+   * two-tone border uneven. */
+  --cost-rule: max(1px, round(0.45cqw, 1px));
+  --cost-band: max(1px, round(0.6cqw, 1px));
+  width: round(11cqw, 2px);
+  height: round(11cqw, 2px);
   display: grid;
   place-items: center;
-  border: 0.45cqw solid var(--tc);
+  border: var(--cost-rule) solid var(--tc);
   color: var(--ms-ink);
   font-family: 'Cinzel', Georgia, serif;
   font-weight: 700;
@@ -160,12 +164,12 @@
   padding-top: 0.1em;
 }
 
-/* The fine inner rule. */
+/* A pale band inside the heavy rule, touching it: a two-tone border. */
 .cost::before {
   content: '';
   position: absolute;
-  inset: 0.45cqw;
-  border: 0.18cqw solid var(--tc);
+  inset: 0;
+  border: var(--cost-band) solid color-mix(in srgb, var(--tc) 35%, transparent);
 }
 /* Corner badge inside the miniature (gallery copy counts, worship counters). */
 .badge {
@@ -241,6 +245,12 @@
   letter-spacing: 0.04em;
   color: var(--ms-ink-soft);
   line-height: 1.05;
+}
+
+/* Long type lines ("Unit — Legendary Cavalry") shrink a little to stay on one line. */
+.typeLine[data-long] {
+  font-size: 4.4cqw;
+  letter-spacing: 0.02em;
 }
 
 .text {
@@ -449,7 +459,7 @@
   text-shadow: 0 0.3cqw 0 rgb(255 240 190 / 0.6);
 }
 
-/* Cinzel's question mark also sits 0.016em left of centre (Cobalt, Black market). */
+/* Cinzel's question mark also sits 0.016em left of centre (Alms). */
 .value[data-value='?'] {
   padding-left: 0.032em;
 }

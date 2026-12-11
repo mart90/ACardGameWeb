@@ -1,8 +1,9 @@
-import type { GameView, InstanceId, LaneOutcome } from '@acg/engine';
+import { getCardDef, type GameView, type InstanceId, type LaneOutcome } from '@acg/engine';
 import { useRef, useState, type ReactNode } from 'react';
 import { cardText } from '@acg/content';
 import { Card } from '../../components/card/Card';
 import type { Helpers } from '../hooks';
+import { DROP_TARGET_ATTR } from '../drag';
 import { usePicker } from '../picking';
 import { selectNames, useGame } from '../store';
 import styles from './Battlefield.module.css';
@@ -21,6 +22,10 @@ function outcomeText(o: LaneOutcome): { text: string; tone: 'blocked' | 'damage'
 /**
  * The centre of the board: combat lanes during combat, the turn's played cards otherwise. A slim
  * header shows whose turn it is, with `corner` (log and menu buttons) on the right.
+ *
+ * Its background (Battlefield.module.css) is Paolo Uccello, The Battle of San Romano (c. 1435-40),
+ * Uffizi, Florence. Public domain:
+ * https://commons.wikimedia.org/wiki/File:Battle_of_San_Romano,_by_Paolo_Uccello_(Uffizi_Gallery,_Florence).jpg
  */
 export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
   const { view, me, them } = h;
@@ -52,6 +57,24 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
   const targetPlays =
     selected === null ? [] : h.playsOf(selected).filter((p) => p.target !== undefined);
   const targetable = new Set(targetPlays.map((p) => p.target!));
+  // A unit blocking an attacker can be aimed at the attacker's whole lane, not just the card.
+  const blocking =
+    selected !== null && view.cards[selected] !== undefined
+      ? getCardDef(view.cards[selected].defId).type === 'creature'
+      : false;
+  const lanePlay = (attacker: InstanceId) =>
+    blocking && combat?.attackers.includes(attacker)
+      ? targetPlays.find((p) => p.target === attacker)
+      : undefined;
+
+  // Hovering a target previews the lanes as if the selected card were played on it.
+  const hoverTarget = (iid: InstanceId, play: (typeof targetPlays)[number], on: boolean) => {
+    hovering.current = on ? iid : null;
+    if (!on) return setPreview(null);
+    void previewLanes(play).then((lanes) => {
+      if (hovering.current === iid) setPreview(lanes ? { view, lanes } : null);
+    });
+  };
 
   const cardProps = (iid: InstanceId) => {
     const play = targetPlays.find((p) => p.target === iid);
@@ -60,17 +83,12 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
       iid,
       size: 'sm' as const,
       targetable: targetable.has(iid),
+      dropTarget: play !== undefined,
       dimmed: selected !== null && !targetable.has(iid),
       onClick: play ? () => dispatch(play) : undefined,
-      onHoverChange: play
-        ? (on: boolean) => {
-            hovering.current = on ? iid : null;
-            if (!on) return setPreview(null);
-            void previewLanes(play).then((lanes) => {
-              if (hovering.current === iid) setPreview(lanes ? { view, lanes } : null);
-            });
-          }
-        : undefined,
+      // An attacker whose lane is the target leaves the hover to the lane (it's inside it).
+      onHoverChange:
+        play && !lanePlay(iid) ? (on: boolean) => hoverTarget(iid, play, on) : undefined,
       // A decision answered on the board picks from here instead.
       ...picker?.cardProps(iid),
     };
@@ -159,6 +177,7 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
         <GameCard {...cardProps(iid)} />
       </div>
       {view.derived.creatures[iid]?.unblockable && <span className={styles.flag}>Unblockable</span>}
+      {view.derived.creatures[iid]?.devotion && <span className={styles.flag}>Devotion</span>}
       {view.cards[iid]?.printedId && (
         <span className={styles.flag} title="A copy of this unit until it leaves play">
           {cardText(view.cards[iid].printedId).name}
@@ -199,8 +218,15 @@ export function Battlefield({ h, corner }: { h: Helpers; corner?: ReactNode }) {
             const live = outcome ? outcomeText(outcome) : null;
             const top = iAttack ? blockers : [attacker];
             const bottom = iAttack ? [attacker] : blockers;
+            const drop = lanePlay(attacker);
             return (
-              <div key={attacker} className={styles.lane}>
+              <div
+                key={attacker}
+                className={`${styles.lane} ${drop ? styles.laneTarget : ''}`}
+                {...(drop ? { [DROP_TARGET_ATTR]: attacker } : {})}
+                onPointerEnter={drop ? () => hoverTarget(attacker, drop, true) : undefined}
+                onPointerLeave={drop ? () => hoverTarget(attacker, drop, false) : undefined}
+              >
                 <div className={styles.side}>{top.map(creatureStack)}</div>
                 {/* The middle row is always there, so each side stays on its own row. */}
                 {live ? (

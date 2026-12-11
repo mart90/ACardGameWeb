@@ -1,6 +1,7 @@
 import { cardText } from '@acg/content';
 import type { InstanceId } from '@acg/engine';
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { RETURN_MS, SNAP_MS, useHandDrag, type CardDrag } from '../drag';
 import type { Helpers } from '../hooks';
 import { usePicker } from '../picking';
 import { useGame } from '../store';
@@ -9,7 +10,7 @@ import { Fan } from './Fan';
 import { GameCard } from './GameCard';
 import { PileViewer } from './PileViewer';
 import { Piles } from './Piles';
-import { CurrencyBadge, LifeBadge } from './Status';
+import { ClockBadge, CurrencyBadge, LifeBadge } from './Status';
 
 type Pile = 'discard' | 'played' | 'exile';
 
@@ -25,6 +26,9 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
   const [pile, setPile] = useState<Pile | null>(null);
   const picker = usePicker(h);
   const hand = mine.hand ?? [];
+  const areaRef = useRef<HTMLElement>(null);
+  // Cards are dragged to play them, like clicking, when no decision or target choice is open.
+  const { drag, onPointerDown } = useHandDrag(h, areaRef, !picker && !view.decision);
 
   const onHandClick = (iid: InstanceId) => {
     if (selected === iid) {
@@ -67,22 +71,30 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
   const items = hand.map((iid) => ({
     key: iid,
     node: (
-      <GameCard
-        view={view}
-        iid={iid}
-        size="md"
-        playable={h.playsOf(iid).length > 0 && selected === null}
-        selected={selected === iid}
-        dimmed={selected !== null && selected !== iid}
-        onClick={() => onHandClick(iid)}
-        inspectOnHover={false}
-        {...picker?.cardProps(iid)}
-      />
+      <DragHandle
+        drag={drag?.iid === iid ? drag : null}
+        draggable={!picker && !view.decision && h.playsOf(iid).length > 0}
+        onPointerDown={(e) => onPointerDown(iid, e)}
+      >
+        <GameCard
+          view={view}
+          iid={iid}
+          size="md"
+          playable={h.playsOf(iid).length > 0 && selected === null}
+          selected={selected === iid}
+          dimmed={selected !== null && selected !== iid}
+          onClick={() => onHandClick(iid)}
+          inspectOnHover={false}
+          dragStyle={drag?.iid === iid && drag.phase !== 'dropped' ? offsetStyle(drag) : {}}
+          instantLayout={drag?.iid === iid && drag.phase === 'dropped'}
+          {...picker?.cardProps(iid)}
+        />
+      </DragHandle>
     ),
   }));
 
   return (
-    <section className={styles.playerArea} aria-label="Your area">
+    <section ref={areaRef} className={styles.playerArea} aria-label="Your area">
       <div className={styles.side}>
         <Piles
           h={h}
@@ -105,6 +117,8 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
           <Fan
             items={items}
             label="Your hand"
+            held={drag && drag.phase !== 'returning' ? drag.iid : null}
+            front={drag?.phase === 'returning' ? drag.iid : null}
             onActiveChange={(key) => {
               const defId = key === null ? undefined : view.cards[key as InstanceId]?.defId;
               hover(defId === undefined ? null : { defId, iid: key as InstanceId });
@@ -122,6 +136,7 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
             <span className={styles.name}>{name}</span>
             <LifeBadge player={me} life={mine.life} large />
             <CurrencyBadge amount={mine.currency} />
+            <ClockBadge player={me} />
             <span className={styles.handCount}>{hand.length} in hand</span>
           </div>
           <button
@@ -161,5 +176,55 @@ export function PlayerArea({ h, name }: { h: Helpers; name: string }) {
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Moves a dragged card by its offset: it eases onto the pointer when picked up, then follows it at
+ * once (the tilt eases), and slides home.
+ */
+function offsetStyle(drag: CardDrag): CSSProperties {
+  return {
+    translate: `${drag.dx}px ${drag.dy}px`,
+    rotate: `${drag.tilt}deg`,
+    transition:
+      drag.phase === 'returning'
+        ? `translate ${RETURN_MS}ms var(--ease-out), rotate ${RETURN_MS}ms var(--ease-out)`
+        : drag.snap
+          ? `translate ${SNAP_MS}ms ease-out, rotate 120ms ease-out`
+          : 'rotate 120ms ease-out',
+  };
+}
+
+/**
+ * Takes presses on a hand card and styles it while it's dragged (see drag.ts). The card moves
+ * inside GameCard (see dragStyle) except once dropped: then this moves it, so Motion measures the
+ * card at the drop point and flies it on from there.
+ */
+function DragHandle({
+  drag,
+  draggable,
+  onPointerDown,
+  children,
+}: {
+  drag: CardDrag | null;
+  draggable: boolean;
+  onPointerDown(e: PointerEvent<HTMLDivElement>): void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`${styles.dragHandle} ${draggable ? styles.draggable : ''} ${
+        drag?.phase === 'dragging' ? styles.dragging : ''
+      } ${drag && drag.phase !== 'dragging' ? styles.settling : ''} ${drag?.valid ? styles.dragValid : ''}`}
+      style={
+        drag?.phase === 'dropped'
+          ? { translate: `${drag.dx}px ${drag.dy}px`, rotate: `${drag.tilt}deg` }
+          : undefined
+      }
+      onPointerDown={onPointerDown}
+    >
+      {children}
+    </div>
   );
 }

@@ -16,18 +16,21 @@ export const CARD_TEXT: Record<string, CardText> = {
   gold: { name: 'Gold', text: '' },
   'the-messiah': {
     name: 'The Messiah',
-    text: 'Just after combat resolves, if The Message is attached to this, you win the game.',
+    text: 'Devotion. Just after combat resolves, if The Message is attached to this, you win the game.',
   },
 
   // Currency
-  cobalt: {
-    name: 'Cobalt',
+  alms: {
+    name: 'Alms',
     text: "Worth your opponent's shop level minus yours, plus 1.",
   },
   diamond: { name: 'Diamond', text: 'When you play this, lose 1 life.' },
 
   // Leaders
-  socrates: { name: 'Socrates', text: 'Whenever you gain life, draw a card.' },
+  socrates: {
+    name: 'Socrates',
+    text: "Whenever you gain life, look at the top card of your deck. If it's a currency card, reveal it and put it into your hand.",
+  },
   cleopatra: { name: 'Cleopatra', text: 'At the start of your turn, gain 1 life.' },
   'julius-caesar': {
     name: 'Julius Caesar',
@@ -64,11 +67,11 @@ export const CARD_TEXT: Record<string, CardText> = {
     name: 'Gandhi',
     text: 'At the end of your turn, if you did not attack, gain 4 life. If you did, lose 2 life.',
   },
-  beethoven: { name: 'Beethoven', text: 'Whenever you play an action card, draw a card.' },
-  einstein: {
-    name: 'Einstein',
-    text: 'Whenever you play an action card, you may pay 1 life to resolve it an additional time.',
+  beethoven: {
+    name: 'Beethoven',
+    text: 'Just before combat resolves, you may give a non-siege unit devotion.',
   },
+  einstein: { name: 'Einstein', text: 'Whenever you play an action card, draw a card.' },
   'the-ancient': {
     name: 'The Ancient',
     text: 'Pay 5 currency: put a worship counter on this. When it has 10, you win the game.',
@@ -87,9 +90,9 @@ export const CARD_TEXT: Record<string, CardText> = {
   scout: { name: 'Scout', text: "When you play this, look at your opponent's hand." },
   horseman: { name: 'Horseman', text: '' },
   assassin: { name: 'Assassin', text: "Can't block. If this is blocked, exile it." },
-  'arrow-runner': {
-    name: 'Arrow runner',
-    text: 'When you play this, you may give a ranged unit in play +3 power.',
+  'eager-recruit': {
+    name: 'Eager recruit',
+    text: 'This has +1/+1 for each friendly support card attached to it.',
   },
   crow: {
     name: 'Crow',
@@ -97,7 +100,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   archer: {
     name: 'Archer',
-    text: 'When attacking, at the end of combat, this deals damage to your opponent equal to its power.',
+    text: 'When combat resolves, if this is attacking, it deals damage equal to its power.',
   },
   pikeman: { name: 'Pikeman', text: 'When this fights cavalry, it has +2/+2.' },
   hero: {
@@ -105,9 +108,9 @@ export const CARD_TEXT: Record<string, CardText> = {
     text: 'When you play this, it gets +1/+1 for each other unit you have in play.',
   },
   captain: { name: 'Captain', text: 'Your infantry have +1/+1.' },
-  scorpion: {
-    name: 'Scorpion',
-    text: 'When you play this, you may choose another unit in play with 2 or less health. Its owner discards it.',
+  springald: {
+    name: 'Springald',
+    text: 'When you play this, you may give another unit -2 health.',
   },
   'horse-archer': { name: 'Horse archer', text: "Can't be blocked by infantry." },
   knight: { name: 'Knight', text: '' },
@@ -117,16 +120,17 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   crossbowman: {
     name: 'Crossbowman',
-    text: 'When you play this as an attacker, deal 2 damage to your opponent.',
+    text: 'When you play this as an attacker, it deals 2 damage.',
   },
-  catapult: { name: 'Catapult', text: 'Overwhelming.' },
-  paladin: {
-    name: 'Paladin',
-    text: 'When you play this, you may give another unit in play -2 health.',
+  mangonel: { name: 'Mangonel', text: 'Overwhelming.' },
+  monk: {
+    name: 'Monk',
+    text: "Devotion. The unit you play after this has devotion. Units fighting this can't have devotion.",
   },
-  'great-eagle': {
-    name: 'Great eagle',
-    text: 'When you play this, you may choose a support in play. Its owner discards it.',
+  paladin: { name: 'Paladin', text: "Can't be blocked by units with less than 3 health." },
+  eagle: {
+    name: 'Eagle',
+    text: 'When you play this, you may choose a support. Its owner discards it.',
   },
   champion: { name: 'Champion', text: 'Taunt.' },
   trebuchet: { name: 'Trebuchet', text: "Can't block. Overwhelming." },
@@ -136,7 +140,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   'tree-of-life': {
     name: 'Tree of life',
-    text: "Can block flying units. When this blocks a unit, gain life equal to the blocked unit's power.",
+    text: "Can block flying units. When combat resolves, if this blocks a unit alone, gain life equal to the blocked unit's power.",
   },
   pegasus: {
     name: 'Pegasus',
@@ -149,9 +153,9 @@ export const CARD_TEXT: Record<string, CardText> = {
 
   // Supports
   rage: { name: 'Rage', text: 'Attach to a unit. It has +3 power.' },
-  lifelink: {
-    name: 'Lifelink',
-    text: 'Attach to a friendly non-siege unit. Just before combat resolves, gain life equal to its power.',
+  devotion: {
+    name: 'Devotion',
+    text: 'Attach to a friendly non-siege unit. It has devotion.',
   },
   blacksmith: { name: 'Blacksmith', text: 'Your units have +1 power.' },
   rout: {
@@ -160,24 +164,24 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   inspiration: { name: 'Inspiration', text: 'Attach to a unit. It has +3/+2.' },
   wall: { name: 'Wall', text: 'Attacking units have -2 power.' },
-  cancel: { name: 'Cancel', text: 'Choose a support in play. Its owner discards it.' },
+  demolish: { name: 'Demolish', text: 'Choose a support. Its owner discards it.' },
   vigilance: {
     name: 'Vigilance',
-    text: 'Attach to one of your units. It has +2/+2. After combat, return it to your hand.',
+    text: 'Attach to one of your units. It has +2/+2. Just after combat resolves, return it to your hand.',
   },
   copy: {
     name: 'Imitate',
-    text: 'Choose a unit in play. This enters play as a copy of that unit.',
+    text: 'Choose a unit. This enters play as a copy of that unit.',
   },
   volley: { name: 'Volley', text: "Your opponent's units have -1 health." },
-  snipe: { name: 'Snipe', text: 'Choose a unit in play. Its owner discards it.' },
+  snipe: { name: 'Snipe', text: 'Choose a unit. Its owner discards it.' },
   strategy: {
     name: 'Strategy',
     text: 'Draw a card for each unique type among units you have in play.',
   },
   charm: {
     name: 'Charm',
-    text: 'Attach to an enemy unit. At the end of combat, if it damaged you, it becomes yours: put it into your discard pile. Then exile this.',
+    text: 'Attach to an enemy unit. Just after combat resolves, if it damaged you, it becomes yours: put it into your discard pile. Then exile this.',
   },
   wings: { name: 'Wings', text: 'Attach to a unit. It has +3 power and Flying.' },
   swarm: {
@@ -186,25 +190,26 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   barrage: {
     name: 'Barrage',
-    text: 'Choose up to two units in play that cost 4 or less. Their owners discard them.',
+    text: 'Choose up to two units and give them -3 health, or -6 health if you discard a siege unit.',
   },
   castle: { name: 'Castle', text: "Attacking non-siege units don't deal damage to you." },
   flanking: {
     name: 'Flanking',
-    text: 'At the end of combat, deal damage equal to the total number of units you have in play.',
+    text: 'When combat resolves, deal 4 damage for each attacking unblocked cavalry or flying unit you have in play.',
   },
+  monastery: { name: 'Monastery', text: 'Your units have devotion and -1 power.' },
   'the-message': {
     name: 'The Message',
-    text: 'Attach to a friendly unit. It has +3 power. At the end of combat, if this is still attached, exile that unit and gain The Messiah.',
+    text: "Attach to a friendly unit. It has devotion. Just after combat resolves, if it's not The Messiah, exile it and gain The Messiah.",
   },
-  valor: { name: 'Valor', text: 'Your units have +3/+2.' },
+  valor: { name: 'Valor', text: 'Your units have +2/+2.' },
   'siege-engineers': {
     name: 'Siege engineers',
     text: 'Attach to a siege unit. It has +8 power.',
   },
   wisdom: {
     name: 'Wisdom',
-    text: 'Choose two: Draw two cards; Gain 3 life; Legendary units have -2/-2; Your units have +2/+1.',
+    text: 'Choose two: Draw two cards; Gain 3 life; Legendary units have -2/-2; Your units have +1/+1.',
   },
 
   // Actions
@@ -217,11 +222,11 @@ export const CARD_TEXT: Record<string, CardText> = {
     text: 'Look at the top two cards of a shop pile. Draw a card.',
   },
   well: { name: 'Well', text: 'Gain 2 life.' },
-  recall: {
-    name: 'Recall',
+  revival: {
+    name: 'Revival',
     text: 'Put a non-currency card from your discard pile into your hand.',
   },
-  sacrifice: { name: 'Sacrifice', text: 'You lose 4 life. Then, deal 2 damage to your opponent.' },
+  sacrifice: { name: 'Sacrifice', text: 'You lose 4 life. Then, deal 2 damage.' },
   merchant: { name: 'Merchant', text: 'This turn, cards in your shop cost 1 less.' },
   spy: {
     name: 'Spy',
@@ -229,7 +234,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   reason: {
     name: 'Reason',
-    text: 'Choose one: Discard a card to draw two cards, or gain a Silver.',
+    text: 'Choose one: draw two cards, then discard a card; or gain a Silver.',
   },
   inn: {
     name: 'Inn',
@@ -237,7 +242,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   raid: {
     name: 'Raid',
-    text: 'Deal 2 damage to your opponent. You may discard a cavalry card from your hand. If you do, draw two cards.',
+    text: 'Deal 2 damage. You may discard a cavalry card from your hand. If you do, draw two cards.',
   },
   reform: {
     name: 'Reform',
@@ -263,11 +268,11 @@ export const CARD_TEXT: Record<string, CardText> = {
   },
   storm: {
     name: 'Storm',
-    text: 'Discard any number of flying units from your hand. Deal damage to your opponent equal to their total base power.',
+    text: 'Discard any number of flying units from your hand. Deal damage equal to their total base power.',
   },
-  'fires-of-industry': {
-    name: 'Fires of industry',
-    text: 'Draw until you have seven cards in hand. Discard any currency cards drawn this way.',
+  industry: {
+    name: 'Industry',
+    text: 'Draw until you have seven cards in hand, discarding any currency cards as you draw them.',
   },
   'free-trade': {
     name: 'Free trade',

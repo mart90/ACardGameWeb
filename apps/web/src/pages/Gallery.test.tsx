@@ -28,7 +28,7 @@ describe('Gallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Any cost' }));
     fireEvent.click(screen.getByRole('button', { name: 'Leaders' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'overwhelming' } });
-    expect(screen.getByText('3 cards')).toBeTruthy(); // Catapult, Trebuchet, Pegasus
+    expect(screen.getByText('3 cards')).toBeTruthy(); // Mangonel, Trebuchet, Pegasus
   });
 
   it('shows the selected card in the inspector with its glossary entries', () => {
@@ -44,7 +44,7 @@ describe('Gallery', () => {
     render(<Gallery />);
     const knight = () =>
       galleryCards().find((b) => b.getAttribute('aria-label')!.startsWith('Knight'))!;
-    expect(knight().dataset.cardStyle).toBe('classic');
+    expect(knight().dataset.cardStyle).toBe('manuscript');
     const picker = screen.getByRole('group', { name: 'Card style' });
     const cathedral = within(picker).getByRole('button', { name: 'Cathedral' });
     fireEvent.click(cathedral);
@@ -60,7 +60,7 @@ describe('Card', () => {
   it('describes itself for screen readers', () => {
     render(<Card cardId="knight" />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
-      'Knight. cost 5. Unit — Cavalry. 4 power, 3 health',
+      'Knight. cost 5. Unit — Cavalry. 4 power, 4 health',
     );
   });
 

@@ -1,6 +1,6 @@
 import { removeFromBattlefield } from '../combat';
 import {
-  defenseOf,
+  fightingUnits,
   isDamagePrevented,
   isOnBattlefield,
   powerOf,
@@ -19,7 +19,7 @@ import {
   ownerOf,
   supportsInPlay,
 } from '../effects';
-import { endGame } from '../ops';
+import { emit, endGame } from '../ops';
 import { currencyValueOf, defOf, instance, player } from '../queries';
 import { opponentOf } from '../types';
 import { chooseCards, chooseOptions, self, who } from './helpers';
@@ -73,26 +73,20 @@ export const CREATURES: Record<string, Ability> = {
     handlers: { done: () => {} },
   },
 
-  'arrow-runner': {
-    onPlay(ctx, me, p) {
-      chooseCards(ctx, {
-        self: me,
-        player: p,
-        cards: creaturesInPlay(ctx.s).filter((c) => subtypesOf(ctx.s, c).includes('ranged')),
-        min: 0,
-        max: 1,
-        then: 'boost',
-      });
-    },
-    handlers: {
-      boost(ctx, data, choice) {
-        for (const c of choice.cards) addTempStats(ctx, c, 3, 0, self(data));
-      },
+  // +1/+1 for each support attached to this whose owner is this unit's owner (computed live, so
+  // an enemy's Rage or Charm doesn't count).
+  'eager-recruit': {
+    statMod(s, me, c) {
+      if (c !== me) return null;
+      const n = (s.combat?.attachments[me] ?? []).filter(
+        (a) => instance(s, a).owner === ownerOf(s, me),
+      ).length;
+      return n > 0 ? { power: n, defense: n } : null;
     },
   },
 
   // When played, you may discard a currency card from your hand: this gets +X power, where X is
-  // that card's currency value (what it would add if played now: Cobalt varies).
+  // that card's currency value (what it would add if played now: Alms varies).
   crow: {
     onPlay(ctx, me, p) {
       const currency = player(ctx.s, p).hand.filter((c) => defOf(ctx.s, c).type === 'currency');
@@ -112,10 +106,11 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
-  // When attacking, at the end of combat, deals damage equal to its power, blocked or not. An
-  // unblocked Archer therefore deals damage twice (decided: intended).
+  // When combat resolves, if attacking, deals damage equal to its power, blocked or not: after
+  // "just before combat resolves" effects, before "just after" ones. An unblocked Archer
+  // therefore deals damage twice (decided: intended).
   archer: {
-    onCombatEnd(ctx, me) {
+    atResolution(ctx, me) {
       const combat = ctx.s.combat!;
       if (!combat.attackers.includes(me) || isDamagePrevented(ctx.s, me)) return;
       const dealt = dealDamage(ctx, combat.attacker, combat.defender, powerOf(ctx.s, me), me);
@@ -143,30 +138,7 @@ export const CREATURES: Record<string, Ability> = {
         : null,
   },
 
-  scorpion: {
-    onPlay(ctx, me, p) {
-      chooseCards(ctx, {
-        self: me,
-        player: p,
-        cards: creaturesInPlay(ctx.s).filter((c) => c !== me && defenseOf(ctx.s, c) <= 2),
-        min: 0,
-        max: 1,
-        then: 'discard',
-      });
-    },
-    handlers: { discard: discardFromBattlefield },
-  },
-
-  // Damage from an attacking unit, so Castle prevents it (as it does Archer's).
-  crossbowman: {
-    onPlay(ctx, me, p) {
-      if (ctx.s.combat?.attacker === p && !isDamagePrevented(ctx.s, me)) {
-        dealDamage(ctx, p, opponentOf(p), 2, me);
-      }
-    },
-  },
-
-  paladin: {
+  springald: {
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
@@ -184,7 +156,37 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
-  'great-eagle': {
+  // Damage from an attacking unit, so Castle prevents it (as it does Archer's).
+  crossbowman: {
+    onPlay(ctx, me, p) {
+      if (ctx.s.combat?.attacker === p && !isDamagePrevented(ctx.s, me)) {
+        dealDamage(ctx, p, opponentOf(p), 2, me);
+      }
+    },
+  },
+
+  // Devotion and "units fighting this can't have devotion" are keywords. The next unit its owner
+  // plays while this is in play (this combat) gets devotion; only that one.
+  monk: {
+    onCardPlayed(ctx, me, played, by) {
+      if (by !== ownerOf(ctx.s, me) || played === me) return;
+      if (defOf(ctx.s, played).type !== 'creature' || !isOnBattlefield(ctx.s, played)) return;
+      const st = combatCardState(ctx, me);
+      if (st.devotionGiven) return;
+      st.devotionGiven = true;
+      combatCardState(ctx, played).devotion = true;
+      emit(ctx, {
+        type: 'creatureModified',
+        iid: played,
+        power: 0,
+        defense: 0,
+        devotion: true,
+        source: me,
+      });
+    },
+  },
+
+  eagle: {
     onPlay(ctx, me, p) {
       chooseCards(ctx, {
         self: me,
@@ -230,12 +232,15 @@ export const CREATURES: Record<string, Ability> = {
     },
   },
 
-  // When it blocks a unit (its lane resolves as blocked), gain life equal to the blocked
-  // unit's power in that lane.
+  // When its lane resolves, if it blocks a unit alone (the only blocker, and the lane resolves as
+  // blocked), gain life equal to the blocked unit's power in that lane.
   'tree-of-life': {
-    onCombatEnd(ctx, me) {
+    atResolution(ctx, me) {
       const power = ctx.s.combat?.cardState[me]?.blockedPower;
-      if (power !== undefined) gainLife(ctx, ownerOf(ctx.s, me), power, me);
+      if (power === undefined || fightingUnits(ctx.s, me).length !== 1) return;
+      const attacker = fightingUnits(ctx.s, me)[0]!;
+      if (ctx.s.combat!.blockers[attacker]?.length !== 1) return;
+      gainLife(ctx, ownerOf(ctx.s, me), power, me);
     },
   },
 
@@ -251,7 +256,8 @@ export const CREATURES: Record<string, Ability> = {
   },
 
   // Just after combat resolves, if The Message is attached to this, its owner wins. Combat damage
-  // comes first, so a player it kills has already lost.
+  // comes first, so a player it kills has already lost. The Message leaves The Messiah alone, so
+  // the order of the two triggers doesn't matter.
   'the-messiah': {
     afterResolution(ctx, me) {
       const attached = ctx.s.combat?.attachments[me] ?? [];

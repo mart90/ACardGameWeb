@@ -3,34 +3,38 @@
  * every prompt the engine can ask has text here.
  */
 export const PROMPTS: Record<string, string> = {
+  'socrates.look':
+    'Socrates: the top card of your deck. A currency card is revealed and put into your hand.',
   'julius-caesar.boost': 'Julius Caesar: you may give a unit in play +1/+1 before combat resolves.',
   'squire.boost': 'Squire: you may give another unit in play +1/+1.',
   'scout.done': "Scout: your opponent's hand.",
-  'arrow-runner.boost': 'Arrow runner: you may give a ranged unit in play +3 power.',
   'crow.discard':
     "Crow: you may discard a currency card to give this +X power, where X is the currency's value.",
-  'scorpion.discard':
-    'Scorpion: you may choose another unit in play with 2 or less health to discard.',
-  'paladin.weaken': 'Paladin: you may give another unit in play -2 health.',
-  'great-eagle.discard': 'Great eagle: you may choose a support in play to discard.',
+  'springald.weaken': 'Springald: you may give another unit in play -2 health.',
+  'eagle.discard': 'Eagle: you may choose a support to discard.',
   'storyteller.recover':
     'Storyteller: you may put a legendary unit from your discard pile into your hand.',
-  'einstein.again': 'Einstein: pay 1 life to resolve that action an additional time?',
-  'rout.return': "Rout: choose a unit in play to return to its owner's hand.",
-  'cancel.discard': 'Cancel: choose a support to discard.',
-  'copy.copy': 'Imitate: choose a unit in play to copy.',
+  'beethoven.devote':
+    'Beethoven: you may give a non-siege unit in play devotion before combat resolves.',
+  'rout.return': "Rout: choose a unit to return to its owner's hand.",
+  'demolish.discard': 'Demolish: choose a support to discard.',
+  'copy.copy': 'Imitate: choose a unit to copy.',
   'copy.block': 'Imitate: choose an attacking unit for the copy to block.',
-  'snipe.discard': 'Snipe: choose a unit in play to discard.',
-  'barrage.discard': 'Barrage: choose up to two units in play costing 4 or less to discard.',
+  'snipe.discard': 'Snipe: choose a unit to discard.',
+  'barrage.siege':
+    'Barrage: you may discard a siege unit from your hand to give -6 health instead of -3.',
+  'barrage.weaken': 'Barrage: choose up to two units to give -3 health.',
+  'barrage.weakenMore': 'Barrage: choose up to two units to give -6 health.',
   'wisdom.apply': 'Wisdom: choose two.',
   'trade.discard': 'Trade: choose a card to discard.',
   'market.look': 'Market: choose a shop pile to look at.',
   'market.draw': 'Market: the top two cards of that pile. Then you draw a card.',
-  'recall.take': 'Recall: choose a non-currency card from your discard pile to put into your hand.',
+  'revival.take':
+    'Revival: choose a non-currency card from your discard pile to put into your hand.',
   'spy.discard':
     "Spy: here is your opponent's hand. You may choose a non-currency card for them to discard. Then you lose 1 life.",
   'reason.apply': 'Reason: choose one.',
-  'reason.discard': 'Reason: choose a card to discard. Then you draw two cards.',
+  'reason.discard': 'Reason: choose a card to discard.',
   'inn.discard':
     'Inn: you may choose any number of units in your hand to discard. Gain life equal to their total base health.',
   'raid.discard': 'Raid: you may discard a cavalry card to draw two cards.',
@@ -61,9 +65,9 @@ const PROMPT_OPTIONS: Record<string, Record<string, string>> = {
     draw: 'Draw two cards',
     life: 'Gain 3 life',
     legendary: 'Legendary units have -2/-2',
-    buff: 'Your units have +2/+1',
+    buff: 'Your units have +1/+1',
   },
-  'reason.apply': { draw: 'Discard a card to draw two cards', silver: 'Gain a Silver' },
+  'reason.apply': { draw: 'Draw two cards, then discard a card', silver: 'Gain a Silver' },
   'library.choose': {
     return: 'Return two cards from your discard pile',
     draw: 'Draw two cards',

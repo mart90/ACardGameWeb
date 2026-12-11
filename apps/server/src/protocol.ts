@@ -4,11 +4,18 @@
  * its legal actions, and events and log lines redacted for it.
  */
 import type { Action, GameEvent, GameView, LaneOutcome, PlayerId } from '@acg/engine';
+import type { RoomInfo } from './room';
+
+export type { ClockState } from './clock';
+export type { RoomInfo, RoomSettings } from './room';
 
 /** Messages from a client. */
 export type ClientMessage =
-  /** Take a seat. Must come first; the token is the seat's secret. */
-  | { type: 'join'; room: string; token: string }
+  /**
+   * Take a seat. Must come first; the token is the seat's secret. `name` names the player, if the
+   * game is still waiting in its lobby.
+   */
+  | { type: 'join'; room: string; token: string; name?: string }
   /**
    * Play an action for your seat. `version` is the version of the state the client acted on;
    * if the game has moved on since, the action is rejected rather than misapplied.
@@ -25,6 +32,11 @@ export type ClientMessage =
 /** Messages from the server. */
 export type ServerMessage =
   | { type: 'joined'; room: string; seat: PlayerId; names: [string, string] }
+  /**
+   * The room: names, whether both players are here, settings and the clock. Sent on joining, when
+   * someone joins, and after every change to the game (after the `state` it goes with).
+   */
+  | ({ type: 'room' } & RoomInfo)
   /**
    * The game as this seat sees it. Sent on joining and after every change. `events` and `log`
    * are what happened since the previous `state` message on this connection (on joining: no
@@ -52,8 +64,14 @@ export interface CreatedRoom {
   tokens: [string, string];
 }
 
-/** `POST /api/rooms` body (all optional). */
+/**
+ * `POST /api/rooms` body (all optional). With `lobby`, the game waits until both seats have joined
+ * (and each player may name themselves when joining); without it, it starts right away.
+ */
 export interface CreateRoomRequest {
   names?: [string, string];
   seed?: number;
+  lobby?: boolean;
+  /** Chess clock (see RoomSettings). */
+  timer?: boolean;
 }

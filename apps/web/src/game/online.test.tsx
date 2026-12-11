@@ -4,6 +4,7 @@ import { Room } from '@acg/server/room';
 import { createSession } from '@acg/server/session';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Play } from '../pages/Play';
 import { Board } from './components/Board';
 import { OnlineClient, type SocketFactory, type SocketLike, type StateMessage } from './online';
 import { useGame } from './store';
@@ -154,5 +155,49 @@ describe('online play', () => {
   it('remembers the seat so the game can be rejoined', async () => {
     await joinAsSeatZero();
     expect(game().savedOnline()).toMatchObject({ room: ROOM, token: TOKENS[0] });
+  });
+});
+
+describe('online lobby', () => {
+  beforeEach(() => {
+    rooms.set(
+      ROOM,
+      Room.create(ROOM, 21, ['Player 1', 'Player 2'], TOKENS, {
+        lobby: true,
+        settings: { timer: true },
+      }),
+    );
+  });
+  afterEach(() => rooms.get(ROOM)!.dispose());
+
+  it('waits in the lobby until the opponent joins, then starts the clock', async () => {
+    game().joinOnline(ROOM, TOKENS[0], { url: 'memory', socket: memorySockets() }, 'Ann');
+    render(<Play />);
+    await waitFor(() => expect(game().online?.info?.joined).toEqual([true, false]));
+    expect(screen.getByRole('heading', { name: 'Lobby' })).toBeTruthy();
+    expect(screen.getByText('Ann (you)')).toBeTruthy();
+    expect(screen.getByText(/Timer: on/)).toBeTruthy();
+    expect(game().log).toEqual([]);
+
+    const bob = new OnlineClient(
+      ROOM,
+      TOKENS[1],
+      { onJoined: () => {}, onState: () => {}, onRejected: () => {}, onStatus: () => {} },
+      'memory',
+      memorySockets(),
+      'Bob',
+    );
+    await waitFor(() => expect(game().online?.info?.started).toBe(true));
+    expect(game().online?.names).toEqual(['Ann', 'Bob']);
+    expect(game().log.length).toBeGreaterThan(0);
+    const clock = game().online!.info!.clock!;
+    // Real time: the running clock may already have ticked a little.
+    for (const ms of clock.remaining) expect(ms).toBeGreaterThan(295_000);
+    expect(Math.max(...clock.remaining)).toBe(300_000);
+    expect(clock.running).not.toBeNull();
+    // The board replaces the lobby, with both clocks.
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lobby' })).toBeNull());
+    expect(screen.getAllByRole('timer')).toHaveLength(2);
+    bob.close();
   });
 });

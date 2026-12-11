@@ -67,6 +67,12 @@ export interface CombatCardState {
   power?: number;
   defense?: number;
   unblockable?: boolean;
+  /** Has devotion from an effect (Monk's next unit, Beethoven). */
+  devotion?: boolean;
+  /** Monk: has already given devotion to the next unit its owner played. */
+  devotionGiven?: boolean;
+  /** An attacker whose lane resolved unblocked (Flanking). */
+  unblocked?: boolean;
   /** Dealt damage to the defending player this combat. */
   dealtDamage?: boolean;
   /** Options chosen when the card was played (Wisdom). */
@@ -146,7 +152,7 @@ export interface Decision {
   resume: Frame;
 }
 
-export type EndReason = 'life' | 'concede' | 'timeout' | 'alternateWin';
+export type EndReason = 'life' | 'concede' | 'alternateWin';
 
 export type GameStatus =
   { kind: 'playing' } | { kind: 'finished'; winner: PlayerId; reason: EndReason };

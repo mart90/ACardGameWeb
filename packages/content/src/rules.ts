@@ -75,16 +75,23 @@ empty, you draw nothing.
 4. **Resolution**, for each attacking unit, with its blockers' power and health added up
    (a unit's power is all its modifiers added up, and never less than 0):
    - It is **blocked** if its power is less than the blockers' total health, **or** its
-     health is at most the blockers' total power.
+     health is less than or equal to the blockers' total power.
    - If it isn't blocked, it deals damage equal to its power to the defender.
    - Units don't damage each other: blocking only decides whether damage gets through.
-   Effects that happen "just before combat resolves" come right before this step.
-5. Then effects that happen "just after combat resolves", then "at the end of combat" effects.
+   Effects that happen "just before combat resolves" come right before this step. Life from
+   devotion is gained first in this step, before any damage.
+5. Then effects that happen "just after combat resolves".
 6. **Cleanup**: all of the attacker's combat cards count as played this turn, and the
    defender's go to their discard pile. Combat effects end. The attacker's turn continues, but
    they can't attack again.
 
 When several effects trigger at once, the one that came into play last resolves first.
+
+When a card tells you to choose a card, you can only choose a card in play, unless it says
+otherwise (such as "from your discard pile"). In play means units and non-instant supports on
+the battlefield, and active leaders.
+
+When a player or their units deal damage, their opponent's life is reduced by that amount.
 
 ## Winning
 

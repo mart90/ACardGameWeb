@@ -8,7 +8,7 @@ import { Fan } from './Fan';
 import { GameCard } from './GameCard';
 import { PileViewer } from './PileViewer';
 import { Piles } from './Piles';
-import { LifeBadge } from './Status';
+import { ClockBadge, LifeBadge } from './Status';
 
 /**
  * The opponent's side, mirroring yours: identity and piles, their hand fanned top-centre (with
@@ -56,6 +56,7 @@ export function OpponentBar({ h, name }: { h: Helpers; name: string }) {
         <div className={styles.identity}>
           <span className={styles.name}>{name}</span>
           <LifeBadge player={them} life={theirs.life} large />
+          <ClockBadge player={them} />
           <span className={styles.handCount}>
             {theirs.handCount} in hand{known.length > 0 && ` · ${known.length} known`}
           </span>

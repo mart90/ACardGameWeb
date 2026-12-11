@@ -24,7 +24,11 @@ export type Action =
   | { type: 'worship'; player: PlayerId }
   | { type: 'endTurn'; player: PlayerId }
   | { type: 'concede'; player: PlayerId }
-  /** Submitted by the server when a player's clock runs out. Not offered by getLegalActions. */
+  /**
+   * Submitted by the server when a player's clock runs out. Not offered by getLegalActions. It
+   * acts for them: a pending decision gets its first valid answer, in combat they pass, and
+   * otherwise their turn ends.
+   */
   | { type: 'timeout'; player: PlayerId };
 
 export type ActionType = Action['type'];

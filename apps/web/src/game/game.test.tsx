@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cardText } from '@acg/content';
-import { getCardDef, type GameState } from '@acg/engine';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { CARD_LIBRARY, getCardDef, type GameState } from '@acg/engine';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { Board } from './components/Board';
@@ -249,11 +249,11 @@ describe('board', () => {
   it('opens the card picker for choices from a pile', () => {
     loadScenario('midgame');
     give('knight', 'discard');
-    const recall = give('recall');
-    game().dispatch({ type: 'playCard', player: 0, iid: recall });
+    const revival = give('revival');
+    game().dispatch({ type: 'playCard', player: 0, iid: revival });
     renderBoard();
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/Recall: choose a non-currency card/)).toBeTruthy();
+    expect(within(dialog).getByText(/Revival: choose a non-currency card/)).toBeTruthy();
     fireEvent.click(within(dialog).getAllByRole('button', { name: /^Knight/ })[0]!);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
     expect(state().pending.decision).toBeNull();
@@ -274,6 +274,119 @@ describe('board', () => {
     fireEvent.click(within(field).getByRole('button', { name: /^Archer/ }));
     const archer = state().combat!.attackers[1]!;
     expect(state().combat!.attachments[archer]).toHaveLength(1);
+  });
+
+  it('shows every card in a shop pile, and its discards', () => {
+    // jsdom has no modal dialogs: opening one just shows it.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    loadScenario('midgame');
+    renderBoard();
+    fireEvent.click(screen.getByTitle(/^3-cost pile/));
+    const dialog = screen.getByRole('dialog', { name: '3-cost shop pile' });
+    expect(within(dialog).getByRole('region', { name: 'Discarded' }).textContent).toContain(
+      'None yet.',
+    );
+    const all = within(dialog).getByRole('region', { name: 'All cards in this pile' });
+    const pool = CARD_LIBRARY.filter((d) => d.poolCopies > 0 && d.cost === 3);
+    expect(all.querySelectorAll('[data-card-style]')).toHaveLength(pool.length);
+    const twice = pool.find((d) => d.poolCopies > 1)!;
+    expect(within(all).getAllByText('×2')).toHaveLength(
+      pool.filter((d) => d.poolCopies === 2).length,
+    );
+    expect(
+      within(all).getByRole('img', { name: new RegExp(`^${cardText(twice.id).name}\\.`) }),
+    ).toBeTruthy();
+  });
+
+  describe('dragging cards from your hand', () => {
+    const realElementsFromPoint = document.elementsFromPoint;
+    /** jsdom has no layout: say what lies under the pointer when a drag ends. */
+    const under = (els: Element[]) => {
+      document.elementsFromPoint = () => els;
+    };
+    beforeEach(() => under([]));
+    afterEach(async () => {
+      document.elementsFromPoint = realElementsFromPoint;
+      // A drag swallows the click right after it, until the next task: let that pass.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const handleOf = (name: RegExp) =>
+      within(screen.getByRole('region', { name: 'Your area' }))
+        .getAllByRole('button', { name })[0]!
+        .closest('[class*="dragHandle"]')!;
+    /** Presses on a hand card, drags it to (x, y) and releases. */
+    const dragTo = (handle: Element, x: number, y: number, onDrag?: () => void) => {
+      fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300, clientY: 500 });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 300, clientY: 450 });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: x, clientY: y });
+      onDrag?.();
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: x, clientY: y });
+    };
+
+    it('plays an attachment dropped on a target, highlighting targets while dragging', async () => {
+      loadScenario('combat');
+      mutate((s) => {
+        const iid = s.nextIid++;
+        s.cards[iid] = { iid, defId: 'inspiration', owner: 0 };
+        s.players[0].hand.push(iid);
+      });
+      renderBoard();
+      const archer = state().combat!.attackers[1]!;
+      const card = handleOf(/^Inspiration/);
+      dragTo(card, 400, 200, () => {
+        // Dragging selects the card, so the battlefield marks where it can go.
+        expect(game().selected).not.toBeNull();
+        const target = document.querySelector(`[data-drop-target="${archer}"]`);
+        expect(target).not.toBeNull();
+        under([target!]);
+      });
+      // The click that follows the release does nothing.
+      const hand = state().players[0].hand.length;
+      fireEvent.click(handleOf(/^Silver/));
+      // The play follows once the card is put down at the drop point.
+      await waitFor(() => expect(state().combat!.attachments[archer]).toHaveLength(1));
+      expect(game().selected).toBeNull();
+      expect(state().players[0].hand).toHaveLength(hand - 1);
+    });
+
+    it("blocks with a unit dropped anywhere in the attacker's lane", async () => {
+      loadScenario('midgame');
+      renderBoard();
+      const knight = state().players[0].hand.find((i) => state().cards[i]!.defId === 'knight')!;
+      act(() => void game().dispatch({ type: 'playCard', player: 0, iid: knight }));
+      dragTo(handleOf(/^Pikeman/), 400, 200, () => {
+        // The whole lane is a target, not just the attacker in it.
+        const lane = document.querySelector(`[class*="laneTarget"][data-drop-target="${knight}"]`);
+        expect(lane).not.toBeNull();
+        under([lane!]);
+      });
+      await waitFor(() => expect(state().combat!.blockers[knight]).toHaveLength(1));
+    });
+
+    it('plays a card that needs no target when dropped above your area', async () => {
+      loadScenario('midgame');
+      renderBoard();
+      const before = state().players[0].hand.length;
+      // jsdom puts your area's top edge at 0: above it is negative.
+      dragTo(handleOf(/^Silver/), 400, -50);
+      await waitFor(() => expect(state().players[0].hand).toHaveLength(before - 1));
+    });
+
+    it('leaves the card in your hand when dropped nowhere it can go', () => {
+      loadScenario('combat');
+      mutate((s) => {
+        const iid = s.nextIid++;
+        s.cards[iid] = { iid, defId: 'inspiration', owner: 0 };
+        s.players[0].hand.push(iid);
+      });
+      renderBoard();
+      const before = structuredClone(state().combat);
+      dragTo(handleOf(/^Inspiration/), 400, -50);
+      expect(state().combat).toEqual(before);
+      expect(game().selected).toBeNull();
+    });
   });
 
   it('explains why a card cannot be played', async () => {
@@ -342,16 +455,16 @@ describe('game menu', () => {
 });
 
 describe('variable currency', () => {
-  it('shows what Cobalt in your hand is worth if played now', () => {
+  it('shows what Alms in your hand is worth if played now', () => {
     loadScenario('midgame'); // player 0 at shop level 4
     mutate((s) => {
       s.players[1].shopLevel = 6;
       const iid = s.nextIid++;
-      s.cards[iid] = { iid, defId: 'cobalt', owner: 0 };
+      s.cards[iid] = { iid, defId: 'alms', owner: 0 };
       s.players[0].hand.push(iid);
     });
     render(<Board onExit={() => {}} />);
     const hand = screen.getByRole('group', { name: 'Your hand' });
-    expect(within(hand).getByRole('button', { name: /^Cobalt.*worth 3/ })).toBeTruthy();
+    expect(within(hand).getByRole('button', { name: /^Alms.*worth 3/ })).toBeTruthy();
   });
 });

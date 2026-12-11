@@ -89,6 +89,17 @@ export type GameEvent =
       defId: string;
       of: InstanceId;
     }
+  /**
+   * A player looks at the top card of their deck (Socrates). A currency card is `revealed` to both
+   * players; otherwise only the player sees it, and `iid` and `defId` are null for the opponent.
+   */
+  | {
+      type: 'topCardLooked';
+      player: PlayerId;
+      iid: InstanceId | null;
+      defId: string | null;
+      revealed: boolean;
+    }
   /** `iids` is null in redacted events. */
   | {
       type: 'cardsRevealed';
@@ -109,9 +120,12 @@ export type GameEvent =
       power: number;
       defense: number;
       unblockable?: boolean;
+      devotion?: boolean;
       source: InstanceId;
     }
   | { type: 'passed'; player: PlayerId }
+  /** The player's clock ran out; the game acts for them (see the `timeout` action). */
+  | { type: 'timedOut'; player: PlayerId }
   | { type: 'laneResolved'; outcome: LaneOutcome }
   | {
       type: 'leftBattlefield';

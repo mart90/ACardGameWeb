@@ -54,13 +54,13 @@ describe('eventsFor', () => {
 describe('derived currency values', () => {
   it('shows what variable currency in your hand is worth if played now', () => {
     let s = withPlayer(newGame(), 1, { shopLevel: 4 });
-    let cobalt: number;
-    [s, cobalt] = give(s, 0, 'cobalt');
-    expect(viewFor(s, 0).derived.currencyValues[cobalt]).toBe(3); // 4 - 2 + 1
+    let alms: number;
+    [s, alms] = give(s, 0, 'alms');
+    expect(viewFor(s, 0).derived.currencyValues[alms]).toBe(3); // 4 - 2 + 1
     const gold = give(s, 0, 'gold');
     s = act(gold[0], { type: 'playCard', player: 0, iid: gold[1] });
     expect(viewFor(s, 0).derived.currencyValues[gold[1]]).toBe(2); // played: what it added
     // The opponent never learns about the viewer's hand.
-    expect(viewFor(s, 1).derived.currencyValues[cobalt]).toBeUndefined();
+    expect(viewFor(s, 1).derived.currencyValues[alms]).toBeUndefined();
   });
 });

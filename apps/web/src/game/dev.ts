@@ -50,7 +50,7 @@ function midgame(): GameState {
   give(s, 0, ['horseman', 'well', 'market', 'silver'], 'discard');
   give(s, 0, ['silver', 'silver', 'squire', 'gold', 'trade'], 'deck');
   give(s, 1, ['pikeman', 'swordsman', 'snipe', 'silver', 'inspiration', 'wall']);
-  give(s, 1, ['scout', 'silver', 'cobalt'], 'discard');
+  give(s, 1, ['scout', 'silver', 'alms'], 'discard');
   give(s, 1, ['silver', 'well', 'knight'], 'deck');
   let state = s;
   const silver = state.players[0].hand[0]!; // a starting Silver
@@ -101,6 +101,18 @@ function instants(): GameState {
   return act(s, { type: 'decide', player: 1, cards: [s.combat!.attackers[1]!] });
 }
 
+/** Player 0 (with Socrates) has played Well: Socrates shows the top card of their deck. */
+function socrates(): GameState {
+  let s = midgame();
+  s.players[0].leader = null;
+  setLeader(s, 0, 'socrates');
+  give(s, 0, ['knight'], 'deck');
+  s.players[0].deck.unshift(s.players[0].deck.pop()!);
+  const well = give(s, 0, ['well'])[0]!;
+  s = act(s, { type: 'playCard', player: 0, iid: well });
+  return s;
+}
+
 /** Player 0 has played Spy and must choose a card from player 1's revealed hand. */
 function decision(): GameState {
   let s = midgame();
@@ -117,12 +129,12 @@ function handChoice(): GameState {
   return s;
 }
 
-/** Player 0 has played Recall: choose a card from their discard pile, in the card picker. */
+/** Player 0 has played Revival: choose a card from their discard pile, in the card picker. */
 function pileChoice(): GameState {
   let s = midgame();
   give(s, 0, ['silver', 'knight', 'spy'], 'discard');
-  const recall = give(s, 0, ['recall'])[0]!;
-  s = act(s, { type: 'playCard', player: 0, iid: recall });
+  const revival = give(s, 0, ['revival'])[0]!;
+  s = act(s, { type: 'playCard', player: 0, iid: revival });
   return s;
 }
 
@@ -131,6 +143,7 @@ export const SCENARIOS: Record<string, () => GameState> = {
   combat,
   imitate,
   instants,
+  socrates,
   decision,
   handChoice,
   pileChoice,
@@ -153,10 +166,44 @@ export function loadScenario(name: keyof typeof SCENARIOS): void {
   });
 }
 
+/**
+ * What's moving each card in your hand, for debugging the fan and dragging: run
+ * `__acgDev.hand()` in the console and copy the table.
+ */
+export function hand(): void {
+  const handles = document.querySelectorAll<HTMLElement>(
+    '[aria-label="Your hand"] [class*="dragHandle"]',
+  );
+  const rows = [...handles].map((handle) => {
+    const slot = handle.parentElement!;
+    const card = handle.firstElementChild as HTMLElement | null;
+    const box = card?.getBoundingClientRect();
+    const name = card?.querySelector('[class*="name"]')?.textContent ?? '?';
+    return {
+      card: name,
+      top: Math.round(box?.top ?? 0),
+      height: Math.round(box?.height ?? 0),
+      slot: [
+        slot.hasAttribute('data-active') ? 'active' : '',
+        slot.hasAttribute('data-held') ? 'held' : '',
+        getComputedStyle(slot).translate,
+        getComputedStyle(slot).scale,
+      ].join(' '),
+      handle: `${handle.className.replace(/_\w+?_\w+/g, (c) => c.split('_')[1]!)} ${handle.getAttribute('style') ?? ''}`,
+      motion: card?.style.transform ?? '',
+      visibility: card
+        ? getComputedStyle(card).visibility + ' ' + getComputedStyle(card).opacity
+        : '',
+    };
+  });
+  console.table(rows);
+  console.log(JSON.stringify(rows));
+}
+
 declare global {
   interface Window {
-    __acgDev?: { loadScenario: typeof loadScenario; store: typeof useGame };
+    __acgDev?: { loadScenario: typeof loadScenario; store: typeof useGame; hand: typeof hand };
   }
 }
 
-window.__acgDev = { loadScenario, store: useGame };
+window.__acgDev = { loadScenario, store: useGame, hand };

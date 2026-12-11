@@ -1,6 +1,6 @@
 import type { RefreshPayment } from './actions';
 import type { Subtype } from './cards/types';
-import { defenseOf, laneOutcome, powerOf, subtypesOf } from './combat-rules';
+import { defenseOf, hasKeyword, laneOutcome, powerOf, subtypesOf } from './combat-rules';
 import type { GameEvent, LaneOutcome } from './events';
 import { refreshPayments } from './legal';
 import { awaitingPlayer, costOf, currencyValueOf, defOf, upgradeCost } from './queries';
@@ -73,6 +73,7 @@ export interface CreatureStats {
   defense: number;
   subtypes: Subtype[];
   unblockable: boolean;
+  devotion: boolean;
 }
 
 export interface DerivedView {
@@ -86,8 +87,8 @@ export interface DerivedView {
   /** How the viewer could pay for a refresh right now. */
   refreshPayments: RefreshPayment[];
   /**
-   * What each currency card in the viewer's hand would add if played right now (Cobalt and
-   * Cobalt varies), and what each currency card played this turn actually added.
+   * What each currency card in the viewer's hand would add if played right now (Alms varies),
+   * and what each currency card played this turn actually added.
    */
   currencyValues: Record<InstanceId, number>;
 }
@@ -206,6 +207,7 @@ function derive(s: GameState, viewer: PlayerId): DerivedView {
         defense: defenseOf(s, iid),
         subtypes: subtypesOf(s, iid),
         unblockable: s.combat?.cardState[iid]?.unblockable === true,
+        devotion: hasKeyword(s, iid, 'devotion'),
       };
     }
   }
@@ -241,6 +243,9 @@ export function eventsFor(events: readonly GameEvent[], viewer: PlayerId): GameE
     if (e.type === 'cardsDrawn' && e.player !== viewer) return { ...e, iids: null };
     if (e.type === 'cardsRevealed' && e.to !== viewer && e.owner !== viewer) {
       return { ...e, iids: null };
+    }
+    if (e.type === 'topCardLooked' && !e.revealed && e.player !== viewer) {
+      return { ...e, iid: null, defId: null };
     }
     return e;
   });
