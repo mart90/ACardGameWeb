@@ -87,15 +87,16 @@ describe('creatures', () => {
     expect(viewFor(s, 1).decision?.revealed).toBeNull();
   });
 
-  it('Eager recruit has +1/+1 for each friendly support attached to it', () => {
+  it('Eager recruit has +1/+1 for each friendly support affecting it', () => {
     const { state: s, named } = playCombat(newGame(), [
       { p: 0, card: 'eager-recruit', as: 't' },
-      { p: 0, card: 'rage', target: 't' },
-      { p: 0, card: 'inspiration', target: 't' },
-      { p: 1, card: 'charm', target: 't' },
+      { p: 0, card: 'rage', target: 't' }, // attached
+      { p: 0, card: 'valor' }, // in play, applies to it
+      { p: 1, card: 'charm', target: 't' }, // an enemy's: not counted
+      { p: 1, card: 'volley' }, // an enemy's: not counted
     ]);
-    // 1/2, +3 (Rage), +3/+2 (Inspiration), +2/+2 for those two friendly supports; Charm isn't counted.
-    expect([powerOf(s, named.t!), defenseOf(s, named.t!)]).toEqual([9, 6]);
+    // 1/2, +3 (Rage), +2/+2 (Valor), -1 health (Volley), +2/+2 for Rage and Valor.
+    expect([powerOf(s, named.t!), defenseOf(s, named.t!)]).toEqual([8, 5]);
   });
 
   it("Crow may discard a currency card for +X power, X being the currency's value", () => {

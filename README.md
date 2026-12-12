@@ -60,8 +60,10 @@ instructions and settings, and never touches the agent's notes or game records.
 **Each game:**
 
 1. Run `npm run server` and `npm run dev`.
-2. Create an online game in the browser, with the agent's name as your opponent, and enter it.
-3. Start `claude` in the agent's folder and give it the invite link. Its tools: `join_game`,
+2. Open the Play page, and under **Online game** enter your name, untick **Timer** (the agent
+   thinks too slowly for the clock) and click **Create lobby**. Copy the invite link.
+3. Start `claude` in the agent's folder and give it the invite link. The game starts as soon as
+   the agent joins. Its tools: `join_game`,
    `wait_for_turn`, `get_state`, `act`, `card`, `all_cards`, `rules`, `game_log`. It can't
    concede.
 4. After the game, it writes a game record in `games/` and updates its notes.

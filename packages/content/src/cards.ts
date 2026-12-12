@@ -92,7 +92,7 @@ export const CARD_TEXT: Record<string, CardText> = {
   assassin: { name: 'Assassin', text: "Can't block. If this is blocked, exile it." },
   'eager-recruit': {
     name: 'Eager recruit',
-    text: 'This has +1/+1 for each friendly support card attached to it.',
+    text: 'This has +1/+1 for each friendly support affecting it.',
   },
   crow: {
     name: 'Crow',

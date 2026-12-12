@@ -212,6 +212,23 @@ describe('seat API', () => {
     expect(woken.text).toContain('## What happened since you last looked');
   });
 
+  it('takes its seat in a game waiting in a lobby', async () => {
+    const created = (await (
+      await fetch(`${base}/api/rooms`, {
+        method: 'POST',
+        body: JSON.stringify({ names: ['Mart', 'Player 2'], seed: 4, lobby: true }),
+      })
+    ).json()) as CreatedRoom;
+    const state = (seat: PlayerId) =>
+      json<SeatState>(fetch(`${base}/api/seat/state`, { headers: as(created, seat) }));
+    // Only one player is in: nobody can move yet.
+    expect((await state(1)).status).toBe('waiting');
+    expect((await state(1)).choices).toEqual([]);
+    // The other joins (here also through the API) and the game starts.
+    const states = [await state(0), await state(1)];
+    expect(states.map((s) => s.status).sort()).toEqual(['waiting', 'your-move']);
+  });
+
   it('serves the rules and card texts', async () => {
     const rules = await json<{ text: string }>(fetch(`${base}/api/rules`));
     expect(rules.text).toMatch(/^# Rules/);

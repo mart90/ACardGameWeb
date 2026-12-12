@@ -1,6 +1,7 @@
 import { removeFromBattlefield } from '../combat';
 import {
   fightingUnits,
+  friendlySupportsAffecting,
   isDamagePrevented,
   isOnBattlefield,
   powerOf,
@@ -73,14 +74,13 @@ export const CREATURES: Record<string, Ability> = {
     handlers: { done: () => {} },
   },
 
-  // +1/+1 for each support attached to this whose owner is this unit's owner (computed live, so
-  // an enemy's Rage or Charm doesn't count).
+  // +1/+1 for each of its owner's supports affecting it: attached to it, or in play with an
+  // effect that applies to it (Valor, Blacksmith, Monastery, Wisdom's options, its owner's own
+  // Wall while attacking). Computed live; an enemy's Rage or Charm doesn't count.
   'eager-recruit': {
     statMod(s, me, c) {
       if (c !== me) return null;
-      const n = (s.combat?.attachments[me] ?? []).filter(
-        (a) => instance(s, a).owner === ownerOf(s, me),
-      ).length;
+      const n = friendlySupportsAffecting(s, me).length;
       return n > 0 ? { power: n, defense: n } : null;
     },
   },

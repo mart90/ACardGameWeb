@@ -280,8 +280,11 @@ any number of units from your hand, gain their total base health in life) replac
   Taunt, Overwhelming and Blocked reworded, same rules. Taunt still only forces blocks the
   blocker can legally make (item 18).
 - **Removed** (2026-12-11): Arrow runner (and its art).
-  **Added:** Eager recruit (3, infantry, 1/2): +1/+1 for each friendly support attached to it,
-  computed live. "Friendly" means the support's owner is the unit's owner.
+  **Added:** Eager recruit (3, infantry, 1/2): +1/+1 for each friendly support affecting it,
+  computed live. "Friendly" means the support's owner is the unit's owner. "Affecting" means
+  attached to it, or in play with an ongoing effect that applies to it (a stat change or
+  devotion: Valor, Blacksmith, Monastery, Wisdom's options, its owner's own Wall while
+  attacking). One-shot effects such as Barrage don't count once they've happened.
 
 ## D. Design notes and opportunities (not committed)
 

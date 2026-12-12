@@ -92,6 +92,8 @@ export function handleAgentRequest(
     sendJson(res, 401, { error: 'No such game, or wrong seat token' });
     return true;
   }
+  // Using the seat takes it: a game waiting in its lobby starts once both players are in.
+  if (room.join(seat)) options.onChange(room);
   const since = Math.max(0, Number(url.searchParams.get('since') ?? 0) || 0);
 
   if (req.method === 'GET' && url.pathname === '/api/seat/state') {

@@ -86,6 +86,27 @@ export function fightingUnits(s: GameState, iid: InstanceId): InstanceId[] {
 }
 
 /**
+ * The supports of `creature`'s owner that affect it right now: attached to it, or in play with a
+ * static effect that applies to it (a stat change, or devotion). One-shot effects (Barrage) don't
+ * count once they've happened.
+ */
+export function friendlySupportsAffecting(s: GameState, creature: InstanceId): InstanceId[] {
+  const owner = instance(s, creature).owner;
+  // Attached supports first: most have no ability (Rage), so they aren't active sources.
+  const attached = attachedTo(s, creature).filter((a) => instance(s, a).owner === owner);
+  const inPlay = activeSources(s).filter((src) => {
+    if (defOf(s, src).type !== 'support' || instance(s, src).owner !== owner) return false;
+    if (attached.includes(src)) return false;
+    const ability = getAbility(instance(s, src).defId);
+    return (
+      ability?.statMod?.(s, src, creature) != null ||
+      ability?.grantsDevotion?.(s, src, creature) === true
+    );
+  });
+  return [...attached, ...inPlay];
+}
+
+/**
  * Devotion: printed, from an attached support (Devotion, The Message), from an effect this combat
  * (Monk, Beethoven) or from a card in play (Monastery). A unit fighting a Monk never has it.
  */
